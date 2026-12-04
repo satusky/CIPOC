@@ -152,3 +152,9 @@ Failed patients are excluded from that run's metrics and counted in the "Patient
 scored" tile. Variables a run did not plan, and values given as structured data,
 are left out of its metrics too, since neither was extracted. Both show as "not run".
 Untested cells are left out of every run.
+
+From schema 1.4 a run fills in a default code (status `default_code`) when the
+notes don't settle a variable: its no-value code, such as `00` for no
+chemotherapy, or its unknown code. The "Default codes" filter on the run page
+scores these as the values they are, or as blank, which is what earlier runs
+recorded and so measures extraction alone.
