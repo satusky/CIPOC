@@ -129,7 +129,7 @@ class CaseState(BaseModel):
 
     @property
     def outstanding_item_ids(self) -> set[int]:
-        """Item IDs still awaiting a result — the graph's continue/stop signal."""
+        """Item IDs still awaiting a result -- the graph's continue/stop signal."""
         return {
             item_id
             for item_id, result in self.variable_results.items()
@@ -512,7 +512,7 @@ class OrchestratorAgent(BaseAgent):
     def plan_extraction(self, state: CaseState) -> Command:
         """Flow Step 5. Fan out every currently-eligible group to the extract
         branch; at the fixed point (nothing eligible) resolve the leftovers so
-        check_state finalizes. Note-level filtering is intentionally NOT here — it
+        check_state finalizes. Note-level filtering is intentionally NOT here -- it
         is per-group and happens inside the branch.
 
         Reportability checkpoint 2 runs first. Every route to a later stage passes

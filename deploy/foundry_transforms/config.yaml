@@ -37,7 +37,7 @@ llm:
     summary: auto # "detailed", "auto", or null
 
   # Retry settings for the LLM-backed graph nodes (langgraph RetryPolicy; see
-  # cipoc.llm.llm_retry_policy). Only transient endpoint failures are retried —
+  # cipoc.llm.llm_retry_policy). Only transient endpoint failures are retried --
   # HTTP 429/408/409/5xx and connection errors. Backing off 1s, 2, 4, 8, 16, 32,
   # 60 over 8 attempts rides out roughly two minutes of throttling.
   retry:

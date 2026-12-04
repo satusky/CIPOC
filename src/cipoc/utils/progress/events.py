@@ -3,8 +3,8 @@
 A graph streamed with ``stream_mode=["values", "tasks"]`` and ``subgraphs=True``
 yields ``(namespace, mode, payload)`` tuples; without ``subgraphs`` it yields
 ``(mode, payload)``. Task payloads are the debug records from
-``langgraph.pregel.debug`` — ``{"id", "name", "input", "triggers"}`` on start and
-``{"id", "name", "result", "error", "interrupts"}`` on end — so a start is told
+``langgraph.pregel.debug`` -- ``{"id", "name", "input", "triggers"}`` on start and
+``{"id", "name", "result", "error", "interrupts"}`` on end -- so a start is told
 from an end by the presence of ``input``.
 
 Namespaces are the binding mechanism the dashboard depends on: a child task's

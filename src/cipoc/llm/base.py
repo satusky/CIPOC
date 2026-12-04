@@ -237,7 +237,7 @@ class BaseAgentModel(ABC):
         """Invoke the model with structured output under the concurrency guard.
 
         The per-model permit is held across the whole call, including any
-        ``ChatOpenAI`` retry/backoff inside ``.invoke`` — a throttled request keeps
+        ``ChatOpenAI`` retry/backoff inside ``.invoke`` -- a throttled request keeps
         occupying a slot until it resolves. Node call sites should route through
         this rather than ``self.model.with_structured_output(...).invoke(...)``,
         which bypasses the semaphore.
@@ -248,7 +248,7 @@ class BaseAgentModel(ABC):
             return self._parse_structured_result(schema, result)
 
     async def astructured(self, schema, messages, **kwargs):
-        """Async sibling of :meth:`structured` — currently an unguarded passthrough.
+        """Async sibling of :meth:`structured` -- currently an unguarded passthrough.
 
         The concurrency guard is intentionally omitted: acquiring the
         ``threading.Semaphore`` across an ``await`` would block the event loop

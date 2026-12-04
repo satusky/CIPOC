@@ -1,15 +1,15 @@
 """The dashboard's state: fold ``ProgressEvent``s into an immutable ``Snapshot``.
 
-Pure bookkeeping — no terminal awareness, no I/O, no clock reading beyond
+Pure bookkeeping -- no terminal awareness, no I/O, no clock reading beyond
 recording monotonic start times. ``ingest`` is deliberately cheap because a
 fan-out-heavy orchestrator run duplexes hundreds of nested-graph events into one
 stream; painting is somebody else's job, and reads the snapshot instead.
 
 Two sources feed the same variable table, and they are not equally trusted:
 
-* Root ``values`` carries the durable ``CaseVariableResult`` per item — the only
+* Root ``values`` carries the durable ``CaseVariableResult`` per item -- the only
   authority on terminal status, coded value, confidence, and validity.
-* Task events carry the *transient* pipeline position (retrieve → extract →
+* Task events carry the *transient* pipeline position (retrieve -> extract ->
   validate, plus the repair-attempt counter), which no state channel records.
 
 So a variable's status always comes from ``values`` and its stage from tasks,
@@ -556,7 +556,7 @@ class ProgressModel:
 
         The predicates are the same pure functions ``plan_extraction`` uses, so
         the dashboard never guesses: once corpus characterization has produced
-        descriptors, a group's ✓/✗ is exactly the planner's own answer.
+        descriptors, a group's \u2713/\u2717 is exactly the planner's own answer.
         """
         descriptors = field(values, "note_corpus_descriptors")
         if descriptors is None:
@@ -576,7 +576,7 @@ class ProgressModel:
             else:
                 continue
             self._groups[group_id] = replace(
-                group, annotation=f"{base} {'✓' if passes else '✗'}"
+                group, annotation=f"{base} {'\u2713' if passes else '\u2717'}"
             )
 
     # --- Mutation helpers -------------------------------------------------
@@ -699,7 +699,7 @@ def _apply_result(variable: VariableSnapshot, result: Any) -> VariableSnapshot:
 
     if status == VariableStatus.BLOCKED.value:
         blockers = field(result, "blocking_item_ids", []) or []
-        detail = "←" + ",".join(str(item) for item in blockers[:3]) if blockers else field(result, "reason")
+        detail = "\u2190" + ",".join(str(item) for item in blockers[:3]) if blockers else field(result, "reason")
     elif status in {VariableStatus.ERROR.value, VariableStatus.NOT_APPLICABLE.value}:
         # A case-level stop flags the variable instead of repeating its evidence.
         stopped_by = enum_value(field(result, "stopped_by"))

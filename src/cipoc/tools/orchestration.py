@@ -710,7 +710,7 @@ def eligible_groups(
     corpus gate and the site restriction.
 
     May be several at once when an initial fact opens more than one dependent
-    group — matching the flow doc's "can be more than one if the gate is passed
+    group -- matching the flow doc's "can be more than one if the gate is passed
     by existing facts." Note-level filtering is deliberately absent here: it is
     per-group and happens on the extract branch, not during planning.
     """
@@ -740,7 +740,7 @@ def resolve_leftovers(
     the last stage. Already-terminal variables (e.g. structured-data seeds) are
     left alone.
 
-    Reason precedence is deliberate — site, then gate, then deps:
+    Reason precedence is deliberate -- site, then gate, then deps:
       * site does not match  -> NOT_APPLICABLE (a definitive exclusion)
       * corpus gate unmet    -> NOT_APPLICABLE, marked ``gate_unmet`` so the
                                 variable can take its no-value code at finalize
@@ -1188,7 +1188,7 @@ def derive_case_facts(
 ) -> CaseFacts | None:
     """Fold newly coded values into the case facts (flow Step 7).
 
-    Only fills a fact that is currently unknown — unknown widens scope, and a
+    Only fills a fact that is currently unknown -- unknown widens scope, and a
     known fact (pre-seeded, from characterization, or from an earlier group) is
     never clobbered by a later extraction. ``value`` is non-None only for
     extracted/structured-data results, so no status check is needed. Returns the

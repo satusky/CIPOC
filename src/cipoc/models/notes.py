@@ -9,8 +9,8 @@ from .base import ConfidenceLevel, confidence_field
 
 
 CONCEPT_DESCRIPTIONS: dict[str, str] = {
-    "cancer": "Any malignant neoplasm — current, recent, or historical — including explicit diagnoses, pathology findings, cancer-directed treatment, or clear reference to a prior malignancy.",
-    "neoplasm": "Any neoplasm — benign, borderline, or malignant; current, recent, or historical — or any mass, nodule, or lesion that could be one, even without a diagnosis.",
+    "cancer": "Any malignant neoplasm \u2014 current, recent, or historical \u2014 including explicit diagnoses, pathology findings, cancer-directed treatment, or clear reference to a prior malignancy.",
+    "neoplasm": "Any neoplasm \u2014 benign, borderline, or malignant; current, recent, or historical \u2014 or any mass, nodule, or lesion that could be one, even without a diagnosis.",
     "metastasis": "Any indication that cancer has spread beyond its primary site (distant or regional metastatic disease).",
     "surgery": "Any cancer-directed surgical procedure (e.g. resection, excision, mastectomy, lobectomy).",
     "chemotherapy": "Any systemic cytotoxic chemotherapy that was administered or planned.",
@@ -165,7 +165,7 @@ class NoteSelectionProvenance(BaseModel):
 
 
 class TextSpan(BaseModel):
-    note_id: int | str = Field(description="The ID value of the note this text was copied from. Must exactly match the ID value for one of the provided notes — not a field name (e.g. 'content').")
+    note_id: int | str = Field(description="The ID value of the note this text was copied from. Must exactly match the ID value for one of the provided notes \u2014 not a field name (e.g. 'content').")
     text: str = Field(description="Verbatim text snippet from a document that provides evidence for a claim.")
 
 

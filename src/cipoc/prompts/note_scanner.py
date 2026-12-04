@@ -34,7 +34,7 @@ diagnoses, treatments, disease status, etc.) over specific values. Output only t
 prose. Do not add any preamble, heading, labels, or statements about cancer presence or \
 your confidence.
 - keywords: three to eight keywords that can be used as tags for content filters. Focus on \
-the main activities/findings. Always provide keywords — every note has at least a visit \
+the main activities/findings. Always provide keywords \u2014 every note has at least a visit \
 purpose or main finding to tag.
 
 Guidelines:

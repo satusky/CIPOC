@@ -600,7 +600,7 @@ class ExtractorAgent(BaseAgent):
         branch.add_node(
             "extract_individual_value", self.extract_individual_value, retry_policy=self.retry_policy
         )
-        # validate_extraction is deterministic (data-dictionary lookup) — no retry.
+        # validate_extraction is deterministic (data-dictionary lookup) -- no retry.
         branch.add_node("validate_extraction", self.validate_extraction)
         branch.add_node(
             "repair_invalid_extraction", self.repair_invalid_extraction, retry_policy=self.retry_policy

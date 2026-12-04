@@ -1,6 +1,6 @@
 """Deterministic runtime scoping of compiled manual rules into coding context.
 
-Pure functions only — no LLM calls, no I/O beyond loading the committed rule
+Pure functions only -- no LLM calls, no I/O beyond loading the committed rule
 store under ``documents/rules/`` (or a fixture directory). Scoping narrows
 along three axes: the variable being extracted (``item_ids``), case
 applicability (``applies_to`` evaluated against ``CaseFacts``, where unknown
@@ -416,7 +416,7 @@ def _dedupe_reasons(reasons: list[ScopingReviewReason]) -> list[ScopingReviewRea
 
 
 def _has_same_family_overlap(units: list[RuleUnit], manifest: RuleStoreManifest) -> bool:
-    """True when any (kind, family) group spans multiple manuals — an overlap
+    """True when any (kind, family) group spans multiple manuals -- an overlap
     that a known diagnosis date would have resolved by recency."""
     groups: dict[tuple[str, str], set[str]] = {}
     for unit in units:
@@ -476,12 +476,12 @@ def scope_coding_context(
 
 
 def unit_citation(unit: RuleUnit, manifest: RuleStoreManifest) -> str:
-    """Source citation for one unit, e.g. '[Solid Tumor Rules – Breast, H4]'."""
+    """Source citation for one unit, e.g. '[Solid Tumor Rules - Breast, H4]'."""
     title = manifest[unit.source_doc].title
     tail = unit.rule_id.split(":")[-1].upper().replace("_", " ")
     section = unit.section_path[0] if unit.section_path else None
     if section and section.casefold() not in title.casefold():
-        return f"[{title} – {section}, {tail}]"
+        return f"[{title} \u2013 {section}, {tail}]"
     return f"[{title}, {tail}]"
 
 
