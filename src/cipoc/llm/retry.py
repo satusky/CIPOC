@@ -43,7 +43,7 @@ def retry_on_transient(exc: BaseException) -> bool:
     Matches on HTTP status rather than exception class so it holds for any
     OpenAI-compatible SDK error carrying ``status_code``
     (``RateLimitError``, ``InternalServerError``, ``APIStatusError``).
-    ``APIConnectionError`` — which covers ``APITimeoutError`` — has no status.
+    ``APIConnectionError`` -- which covers ``APITimeoutError`` -- has no status.
     """
     if isinstance(exc, APIConnectionError):
         return True

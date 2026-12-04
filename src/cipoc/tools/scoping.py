@@ -670,12 +670,12 @@ def out_of_year_reason(
     For example "Not collected for 2015 diagnoses: Grade Clinical (3843) applies
     from 2018." ``held_by`` lists the older equivalents that stand in for the
     item, and ``replaced_by`` the newer items an older equivalent stands in for,
-    each as ``(item_id, name)``. The ones collected that year are named: "…;
-    Grade (440) holds it for this year." or "…; Grade Clinical (3843) and Grade
+    each as ``(item_id, name)``. The ones collected that year are named: "...;
+    Grade (440) holds it for this year." or "...; Grade Clinical (3843) and Grade
     Pathological (3844) replace it."
 
     ``ssf`` is the case's CS Site-Specific Factor for the item
-    (``ssf_equivalent``), named with them: "…; CS SSF2 (2890, FIGO Stage) holds
+    (``ssf_equivalent``), named with them: "...; CS SSF2 (2890, FIGO Stage) holds
     it for this year." ``ssf_disagreement`` says instead why no SSF could be
     chosen.
     """

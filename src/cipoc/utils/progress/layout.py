@@ -24,34 +24,34 @@ MAX_WIDTH = 140
 # Status glyph + word. Colour is additive only: the glyph and the word always
 # carry the meaning on their own.
 STATUS_DISPLAY: dict[str, tuple[str, str, str]] = {
-    "pending": ("·", "pending", "dim"),
-    "coding": ("·", "coding", "active"),
-    "structured_data": ("▣", "struct", "ok"),
-    "extracted": ("✔", "extracted", "ok"),
-    "not_found": ("∅", "not found", "dim"),
-    "not_applicable": ("⊗", "n/a", "dim"),
-    "blocked": ("⊘", "blocked", "warn"),
-    "error": ("✖", "error", "err"),
+    "pending": ("\u00b7", "pending", "dim"),
+    "coding": ("\u00b7", "coding", "active"),
+    "structured_data": ("\u25a3", "struct", "ok"),
+    "extracted": ("\u2714", "extracted", "ok"),
+    "not_found": ("\u2205", "not found", "dim"),
+    "not_applicable": ("\u2297", "n/a", "dim"),
+    "blocked": ("\u2298", "blocked", "warn"),
+    "error": ("\u2716", "error", "err"),
 }
 
 # Tally glyphs, in the order a collapsed group header lists them.
 TALLY_GLYPHS = (
-    ("extracted", "✔", "ok"),
-    ("structured_data", "▣", "ok"),
-    ("not_found", "∅", "dim"),
-    ("not_applicable", "⊗", "dim"),
-    ("blocked", "⊘", "warn"),
-    ("error", "✖", "err"),
+    ("extracted", "\u2714", "ok"),
+    ("structured_data", "\u25a3", "ok"),
+    ("not_found", "\u2205", "dim"),
+    ("not_applicable", "\u2297", "dim"),
+    ("blocked", "\u2298", "warn"),
+    ("error", "\u2716", "err"),
 )
 
-CONFIDENCE_METER = {"low": "░", "medium": "▒", "high": "▓", "max": "█"}
+CONFIDENCE_METER = {"low": "\u2591", "medium": "\u2592", "high": "\u2593", "max": "\u2588"}
 
-SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+SPINNER = "\u280b\u2819\u2839\u2838\u283c\u2834\u2826\u2827\u2807\u280f"
 
-FILLED, EMPTY = "▰", "▱"
+FILLED, EMPTY = "\u25b0", "\u25b1"
 # The in-flight pipeline position pulses between two same-weight glyphs, so an
 # animating row never changes width or visual density.
-ACTIVE_FRAMES = ("◈", "◆")
+ACTIVE_FRAMES = ("\u25c8", "\u25c6")
 _CONTROL_SEQUENCE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|[@-_])")
 
 
@@ -126,7 +126,7 @@ def clip(text: str, width: int) -> str:
     )
     if len(text) <= width:
         return text
-    return text[: width - 1] + "…" if width > 1 else "…"
+    return text[: width - 1] + "\u2026" if width > 1 else "\u2026"
 
 
 def pad(text: str, width: int, align: Literal["left", "right"] = "left") -> str:
@@ -152,7 +152,7 @@ def bar(done: int, total: int, width: int) -> str:
 
 
 def pipeline_cells(variable: VariableSnapshot, cols: Columns, tick: int) -> list[Cell]:
-    """Three positions — retrieve, extract, validate — plus the active label.
+    """Three positions -- retrieve, extract, validate -- plus the active label.
 
     Terminal variables that never entered the pipeline (gated out, blocked,
     supplied as structured data) stay empty rather than claiming credit for work
@@ -173,7 +173,7 @@ def pipeline_cells(variable: VariableSnapshot, cols: Columns, tick: int) -> list
         )
         label = STAGE_LABELS[variable.stage]
         if variable.attempt > 1:
-            label = f"{label}·{variable.attempt}"
+            label = f"{label}\u00b7{variable.attempt}"
         style = "active"
 
     if not cols.show_pipeline_label:
@@ -204,9 +204,9 @@ def value_cells(variable: VariableSnapshot, cols: Columns) -> list[Cell]:
     elif variable.detail:
         text, style = variable.detail, ("err" if variable.status == "error" else "dim")
     elif variable.terminal:
-        text, style = "—", "dim"
+        text, style = "\u2014", "dim"
     else:
-        text, style = "—", "dim"
+        text, style = "\u2014", "dim"
 
     body = cols.value - 3
     cells = [Cell(pad(text, body), style)]
@@ -288,7 +288,7 @@ def _collapse(blocks: list[_Block], budget: int) -> set[str]:
     Fully-terminal clean groups go first, then terminal groups that still carry a
     flag (their header keeps the tally), then groups that have not started, and
     finally partially processed inactive groups. A group with a live branch is
-    never collapsed — that is the one the reader is watching.
+    never collapsed -- that is the one the reader is watching.
     """
     collapsed: set[str] = set()
 
@@ -370,29 +370,29 @@ def fit(cells: Iterable[Cell], width: int) -> tuple[list[Cell], int]:
 
 def _panel(width: int, title: str, right: str, lines: list[list[Cell]]) -> list[Row]:
     """Rounded box around the summary lines, with the title and clock inlaid."""
-    head = clip(f"╭─ {title} ", width - 12)
-    tail = f" {right} ─╮"
+    head = clip(f"\u256d\u2500 {title} ", width - 12)
+    tail = f" {right} \u2500\u256e"
     rows = [
         Row(
             "chrome",
             (
                 Cell(head, "accent"),
-                Cell("─" * max(0, width - len(head) - len(tail)), "dim"),
+                Cell("\u2500" * max(0, width - len(head) - len(tail)), "dim"),
                 Cell(tail, "dim"),
             ),
         )
     ]
     for cells in lines:
         kept, spare = fit(cells, width - 4)
-        rows.append(Row("panel", (Cell("│ ", "dim"), *kept, Cell(" " * spare + " │", "dim"))))
-    rows.append(Row("chrome", (Cell("╰" + "─" * (width - 2) + "╯", "dim"),)))
+        rows.append(Row("panel", (Cell("\u2502 ", "dim"), *kept, Cell(" " * spare + " \u2502", "dim"))))
+    rows.append(Row("chrome", (Cell("\u2570" + "\u2500" * (width - 2) + "\u256f", "dim"),)))
     return rows
 
 
 def _case_header(snapshot: Snapshot, cols: Columns, now: float) -> list[Row]:
     width = cols.total
     elapsed = clock(now - snapshot.started_at)
-    title = f"CIPOC · {snapshot.description}"
+    title = f"CIPOC \u00b7 {snapshot.description}"
     meter = 14 if width >= 92 else 8
 
     notes = f"{snapshot.notes_done}/{snapshot.notes_total}"
@@ -428,12 +428,12 @@ def _degraded_header(snapshot: Snapshot, cols: Columns, now: float) -> list[Row]
     width = cols.total
     elapsed = clock(now - snapshot.started_at)
     meter = 14 if width >= 92 else 8
-    title = f"CIPOC · {snapshot.description}"
+    title = f"CIPOC \u00b7 {snapshot.description}"
 
     if snapshot.mode == "standalone":
         total = snapshot.total_variables
         noun = "variable" if total == 1 else "variables"
-        title += f" · {total} {noun}"
+        title += f" \u00b7 {total} {noun}"
         line = [
             Cell("vars   ", "dim"),
             Cell(bar(snapshot.terminal_variables, total, meter), "accent"),
@@ -468,14 +468,14 @@ def _column_titles(cols: Columns) -> list[Row]:
     cells.append(Cell(pad("VALUE", cols.value), "dim"))
     rule = [
         Cell(" " * cols.gutter, ""),
-        Cell("─" * cols.item + " " * cols.gap, "dim"),
-        Cell("─" * cols.name + " " * cols.gap, "dim"),
-        Cell("─" * cols.pipeline + " " * cols.gap, "dim"),
+        Cell("\u2500" * cols.item + " " * cols.gap, "dim"),
+        Cell("\u2500" * cols.name + " " * cols.gap, "dim"),
+        Cell("\u2500" * cols.pipeline + " " * cols.gap, "dim"),
     ]
     if cols.show_notes:
-        rule.append(Cell("─" * cols.notes + " " * cols.gap, "dim"))
-    rule.append(Cell("─" * cols.status + " " * cols.gap, "dim"))
-    rule.append(Cell("─" * cols.value, "dim"))
+        rule.append(Cell("\u2500" * cols.notes + " " * cols.gap, "dim"))
+    rule.append(Cell("\u2500" * cols.status + " " * cols.gap, "dim"))
+    rule.append(Cell("\u2500" * cols.value, "dim"))
     return [Row("columns", tuple(cells)), Row("rule", tuple(rule))]
 
 
@@ -483,7 +483,7 @@ def _group_row(
     snapshot: Snapshot, group: GroupSnapshot, cols: Columns, *, collapsed: bool, item_ids: tuple[int, ...]
 ) -> Row:
     done = sum(snapshot.variables[item_id].terminal for item_id in item_ids)
-    marker = "▸" if collapsed else "▾"
+    marker = "\u25b8" if collapsed else "\u25be"
     indent = "  " * group.depth
     name_width = cols.item + cols.gap + cols.name + cols.gap
     counts = f"{done}/{len(item_ids)}" if item_ids else ""
@@ -533,12 +533,12 @@ def _variable_row(
 
 
 def _footer(snapshot: Snapshot, cols: Columns, now: float) -> list[Row]:
-    rows = [Row("rule", (Cell("─" * cols.total, "dim"),))]
+    rows = [Row("rule", (Cell("\u2500" * cols.total, "dim"),))]
     for branch in snapshot.branches:
         step = STAGE_LABELS[branch.stage] or "queued"
-        notes = f" · {branch.note_count} notes" if branch.note_count is not None else ""
-        detail = f" ⟳ {clip(branch.label, 24)}"
-        body = f"  · {step:<8} · {branch.variables} vars{notes}"
+        notes = f" \u00b7 {branch.note_count} notes" if branch.note_count is not None else ""
+        detail = f" \u27f3 {clip(branch.label, 24)}"
+        body = f"  \u00b7 {step:<8} \u00b7 {branch.variables} vars{notes}"
         elapsed = clock(now - branch.started_at)
         content_width = max(1, cols.total - len(elapsed) - 1)
         content = clip(detail + body, content_width)
@@ -564,11 +564,11 @@ def _compact_rows(snapshot: Snapshot, cols: Columns, tick: int) -> list[Row]:
     used = 0
     for node in snapshot.nodes:
         glyph, style = {
-            "ok": ("✔", "ok"),
-            "error": ("✖", "err"),
+            "ok": ("\u2714", "ok"),
+            "error": ("\u2716", "err"),
             "active": (SPINNER[tick % len(SPINNER)], "active"),
         }[node.state]
-        kind = "◉" if node.kind == "llm" else "◆"
+        kind = "\u25c9" if node.kind == "llm" else "\u25c6"
         count = f" {node.done}/{node.started}" if node.started > 1 else ""
         text = f" {glyph} {node.name}{count} {kind}  "
         if used + len(text) > cols.total - 2:
@@ -591,21 +591,21 @@ def _status_row(
     report_prompt: bool = False,
 ) -> Row:
     if snapshot.fatal:
-        return Row("status", (Cell(clip(f" ✖ {snapshot.fatal}", cols.total), "err"),))
+        return Row("status", (Cell(clip(f" \u2716 {snapshot.fatal}", cols.total), "err"),))
     if snapshot.finished:
         if snapshot.mode == "compact":
-            summary = f" ✔ complete in {clock(now - snapshot.started_at)}"
+            summary = f" \u2714 complete in {clock(now - snapshot.started_at)}"
         else:
             summary = (
-                f" ✔ {snapshot.terminal_variables}/{snapshot.total_variables} variables "
+                f" \u2714 {snapshot.terminal_variables}/{snapshot.total_variables} variables "
                 f"in {clock(now - snapshot.started_at)}"
             )
         if snapshot.review_flags:
-            summary += f" · {snapshot.review_flags} flagged for review"
+            summary += f" \u00b7 {snapshot.review_flags} flagged for review"
         if snapshot.stop:
-            summary += f" · {snapshot.stop}"
+            summary += f" \u00b7 {snapshot.stop}"
         if report_prompt:
-            prompt = " · Press Enter to view report"
+            prompt = " \u00b7 Press Enter to view report"
             summary = clip(summary, max(0, cols.total - len(prompt))) + prompt
         return Row("status", (Cell(clip(summary, cols.total), "ok"),))
     return Row("blank", (Cell("", ""),))
@@ -623,7 +623,7 @@ def build_rows(
     tick: int = 0,
     report_prompt: bool = False,
 ) -> list[Row]:
-    """Render one frame. ``height=None`` means unbounded — nothing is collapsed.
+    """Render one frame. ``height=None`` means unbounded -- nothing is collapsed.
 
     The notebook renderer and the persistent exit summary both pass ``None``:
     vertical space is free there, so all 52 variables stay visible.
@@ -665,7 +665,7 @@ def build_rows(
         body_rows.append(
             Row(
                 "scroll",
-                (Cell(f" ↑ {start} group{'s' if start != 1 else ''} above", "dim"),),
+                (Cell(f" \u2191 {start} group{'s' if start != 1 else ''} above", "dim"),),
             )
         )
     for block in blocks[start:end]:
@@ -701,7 +701,7 @@ def build_rows(
     remaining = len(blocks) - end
     if remaining > 0:
         body_rows.append(
-            Row("scroll", (Cell(f" ↓ {remaining} group{'s' if remaining != 1 else ''} below", "dim"),))
+            Row("scroll", (Cell(f" \u2193 {remaining} group{'s' if remaining != 1 else ''} below", "dim"),))
         )
 
     if budget is not None and len(body_rows) > budget:
@@ -709,7 +709,7 @@ def build_rows(
         if remaining > 0 and body_rows:
             body_rows[-1] = Row(
                 "scroll",
-                (Cell(f" ↓ {remaining} group{'s' if remaining != 1 else ''} below", "dim"),),
+                (Cell(f" \u2193 {remaining} group{'s' if remaining != 1 else ''} below", "dim"),),
             )
     rows.extend(body_rows)
 
@@ -721,7 +721,7 @@ def build_rows(
 
 
 def render_lines(rows: Iterable[Row]) -> list[str]:
-    """Plain text, no styling — the exit summary and the piped fallback."""
+    """Plain text, no styling -- the exit summary and the piped fallback."""
     return [row.text.rstrip() for row in rows]
 
 

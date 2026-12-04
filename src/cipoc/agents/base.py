@@ -15,7 +15,7 @@ from cipoc.utils import CipocConfig, load_config
 
 # House style for graph PNGs. font-family must ride in the NodeStyles strings:
 # langgraph wraps node labels in HTML <p> tags, which ignore themeVariables.fontFamily.
-# The end-node fill is blue-550 (#1c5cab), not #2a78d6 — white text on the brighter
+# The end-node fill is blue-550 (#1c5cab), not #2a78d6 -- white text on the brighter
 # blue fails WCAG AA contrast (4.42:1).
 MERMAID_STYLE: dict[str, Any] = dict(
     curve_style=CurveStyle.BASIS,
@@ -82,7 +82,7 @@ class BaseAgent(ABC):
         the retry off deterministic nodes where a failure is a real bug.
 
         Subgraph nodes carry their own policy, so a node whose body invokes a
-        subagent graph must not also be wrapped — that would multiply attempts.
+        subagent graph must not also be wrapped -- that would multiply attempts.
         """
         return self._retry_policy
 

@@ -24,7 +24,7 @@ def provider_classes(provider: str | None) -> ProviderClasses:
 
     Single source of truth for provider dispatch, replacing a central class
     registry. Providers beyond the default are imported lazily so selecting one
-    never forces importing another provider's (possibly-unavailable) SDK —
+    never forces importing another provider's (possibly-unavailable) SDK --
     important in the airgapped Databricks runtime. Add a provider with one
     ``case`` that lazily imports its module.
     """

@@ -182,10 +182,10 @@ class ReviewFlag(BaseModel):
 class CaseReport(BaseModel):
     """Auditability roll-up produced when a case is finalized.
 
-    Carries the variables a human should look at — errors, extractions that
+    Carries the variables a human should look at -- errors, extractions that
     failed validation, accepted-but-low-confidence values, a Primary Site the
     notes split across several tissues, and a histology off the coded site's
-    SEER list — so the report is empty exactly when nothing needs review.
+    SEER list -- so the report is empty exactly when nothing needs review.
     """
 
     flags: list[ReviewFlag] = Field(default_factory=list)
@@ -199,7 +199,7 @@ class Case(BaseModel):
     """Durable snapshot of a finished extraction.
 
     Holds the final coded values plus the explanations needed to interpret them
-    — blocked/not-applicable reasons, errors, any reportability stop, and any
+    -- blocked/not-applicable reasons, errors, any reportability stop, and any
     fatal blocker. Live orchestration bookkeeping (what's still pending, whether
     the run may continue) belongs to ``CaseState``, not here.
     """
@@ -232,7 +232,7 @@ class Case(BaseModel):
 
     @model_validator(mode="after")
     def check_result_keys(self):
-        """The dict key must equal each result's own item ID — the one integrity
+        """The dict key must equal each result's own item ID -- the one integrity
         invariant a final snapshot still needs."""
         for item_id, result in self.variable_results.items():
             if result.item_id != item_id:
