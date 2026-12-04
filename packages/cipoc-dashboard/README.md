@@ -29,13 +29,16 @@ Relative paths are relative to that file.
 {
   "sweeps": "/path/to/sweeps",
   "truth": "/path/to/ground_truth",
-  "names": "/path/to/CIPOC/config/variable_groups.json"
+  "names": "/path/to/CIPOC/config/variable_groups.json",
+  "sites": "/path/to/CIPOC/documents/cipoc_data_dictionary.json"
 }
 ```
 
-Then run `python dashboard.py serve`. `--sweeps`, `--truth` and `--names` override
-the file; without either, the defaults are `data/sweeps`, `data/ground_truth` and
-this repository's `config/variable_groups.json`. The port defaults to 8001, so it
+Then run `python dashboard.py serve`. `--sweeps`, `--truth`, `--names` and `--sites`
+override the file; without either, the defaults are `data/sweeps`,
+`data/ground_truth`, and this repository's `config/variable_groups.json` and
+`documents/cipoc_data_dictionary.json`. `sites` is the site dictionary, the
+scoping file from canonical-naaccr that `config.yaml` also points at. The port defaults to 8001, so it
 can run beside the Workbench.
 
 Every page load rebuilds the data from the folders, so a new sweep shows up on the
@@ -70,9 +73,10 @@ ground_truth/
   aren't item IDs, such as `mrn`, are ignored. Artifacts for patients without a
   ground-truth file are ignored with a warning.
 - **Patient details:** the diagnosis year is item 390, else the artifact's. Tissue
-  and note count come from the earliest artifact that has them. Tissue is the run's
-  `gross_primary_site`, which a run leaves unset when it already knows the primary
-  site, so such patients show as "unknown".
+  is the tissue the site dictionary gives item 400's code, else the earliest
+  artifact's `gross_primary_site`. Runs leave that unset when the notes point to
+  more than one tissue or to none, so without the dictionary such patients show
+  as "unknown". Note count comes from the earliest artifact that has one.
 
 `run_case_state` writes artifacts in this layout, including the failure artifact
 when a case raises:

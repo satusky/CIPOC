@@ -6,7 +6,8 @@
 ``serve`` rebuilds ``data.js`` whenever a page asks for it, so a refresh shows new
 artifacts. Each file is parsed once and re-read only when its size or mtime
 changes. Paths come from flags, then ``dashboard.json`` next to this file, then
-``data/sweeps``, ``data/ground_truth`` and the repository's variable groups.
+``data/sweeps``, ``data/ground_truth``, and the repository's variable groups and
+site dictionary.
 
 Stdlib only. Nothing here imports ``cipoc``.
 """
@@ -31,9 +32,11 @@ DEFAULT_PATHS = {
     "sweeps": HERE / "data" / "sweeps",
     "truth": HERE / "data" / "ground_truth",
     "names": HERE.parents[1] / "config" / "variable_groups.json",
+    "sites": HERE.parents[1] / "documents" / "cipoc_data_dictionary.json",
 }
 SWEEP_META = "sweep.json"
 DATE_OF_DIAGNOSIS = 390
+PRIMARY_SITE = 400
 
 # One character per variable in the bundle's status strings. "-" means no
 # prediction was recorded (the run did not plan the variable) and "?" a
@@ -69,6 +72,27 @@ def variable_names(variable_groups: dict) -> dict[int, dict]:
     for group in variable_groups["groups"]:
         walk(group)
     return found
+
+
+def _site_code(value: str | None) -> str | None:
+    """A topography code as the site dictionary keys it: ``c50.9`` reads as ``C509``."""
+    code = "".join(ch for ch in value if ch.isalnum()).upper() if value else ""
+    return code or None
+
+
+def site_tissues(dictionary: dict) -> dict[str, str]:
+    """``{topography code: tissue}`` from the site dictionary.
+
+    That's canonical-naaccr's scoping file, which lists each tissue's Primary
+    Site codes. Its tissue names are the ones runs give as ``gross_primary_site``.
+    """
+    if not isinstance(dictionary, dict) or not isinstance(dictionary.get("tissues"), dict):
+        raise ValueError("not a site dictionary: no tissues table")
+    return {
+        _site_code(code): tissue
+        for tissue, entry in dictionary["tissues"].items()
+        for code in (entry.get("codes") or {}).get(str(PRIMARY_SITE)) or {}
+    }
 
 
 def _truth_text(value) -> str | None:
@@ -227,6 +251,7 @@ def build_bundle(
     truth: dict[str, dict[int, str | None]],
     sweeps: list[tuple[str, dict, dict[str, dict]]],
     names: dict[int, dict] | None = None,
+    sites: dict[str, str] | None = None,
 ) -> dict:
     """Flatten ground truth and sweeps into the positional matrices the pages read.
 
@@ -236,12 +261,12 @@ def build_bundle(
 
     Patients are the ground-truth files; variables are every item they mention.
     An item missing from a patient's file is untested for that patient. The
-    diagnosis year comes from item 390, then the artifacts; tissue and note count
-    come from the earliest artifact that has them. Tissue is the run's
-    ``gross_primary_site``, which a run leaves unset when it already knows the
-    primary site.
+    diagnosis year comes from item 390, then the artifacts. Tissue is item 400's
+    tissue in ``sites`` (``{topography code: tissue}``), then the earliest
+    artifact's ``gross_primary_site``. Note count comes from the earliest artifact
+    that has one.
     """
-    names = names or {}
+    names, sites = names or {}, sites or {}
     item_ids = sorted({item for values in truth.values() for item in values})
     # Variable-groups order, then anything the groups file doesn't name.
     item_ids.sort(key=lambda item: (0, names[item]["sort_order"]) if item in names else (1, item))
@@ -275,7 +300,7 @@ def build_bundle(
         first = lambda key: next((s[key] for s in summaries if s[key] is not None), None)  # noqa: E731
         patients.append({
             "patient_id": patient_id,
-            "tissue": first("tissue") or "unknown",
+            "tissue": sites.get(_site_code(truth[patient_id].get(PRIMARY_SITE))) or first("tissue") or "unknown",
             "year": _diagnosis_year(truth[patient_id].get(DATE_OF_DIAGNOSIS)) or first("dx_year"),
             "n_notes": first("n_notes"),
         })
@@ -337,8 +362,8 @@ def build_bundle(
 class Bundler:
     """Rebuilds the bundle from the folders, reusing every unchanged file."""
 
-    def __init__(self, sweeps_dir: Path, truth_dir: Path, names_path: Path | None) -> None:
-        self.sweeps_dir, self.truth_dir, self.names_path = sweeps_dir, truth_dir, names_path
+    def __init__(self, sweeps_dir: Path, truth_dir: Path, names_path: Path | None, sites_path: Path | None = None) -> None:
+        self.sweeps_dir, self.truth_dir, self.names_path, self.sites_path = sweeps_dir, truth_dir, names_path, sites_path
         self._cache = FileCache()
         self._lock = threading.Lock()
         self._signature = None
@@ -351,8 +376,7 @@ class Bundler:
             sweep_dirs = sorted(d for d in self.sweeps_dir.iterdir() if d.is_dir() and not d.name.startswith("."))
             sweep_files = {d: _json_files(d) for d in sweep_dirs}
             files = [*truth_files, *(p for paths in sweep_files.values() for p in paths)]
-            if self.names_path is not None:
-                files.append(self.names_path)
+            files += [p for p in (self.names_path, self.sites_path) if p is not None]
             signature = [(p, *_signature(p)) for p in files]
             if signature == self._signature:
                 return self._script
@@ -374,9 +398,10 @@ class Bundler:
                             summaries[path.stem] = summary
                 sweeps.append((directory.name, meta, summaries))
             names = self._cache.get(self.names_path, variable_names) if self.names_path is not None else None
+            sites = self._cache.get(self.sites_path, site_tissues) if self.sites_path is not None else None
             self._cache.forget_missing(set(files))
 
-            payload = json.dumps(build_bundle(truth, sweeps, names), separators=(",", ":"))
+            payload = json.dumps(build_bundle(truth, sweeps, names, sites), separators=(",", ":"))
             self._script = f"window.CIPOC_EVAL = {payload};\n".encode()
             self._signature = signature
             return self._script
@@ -385,11 +410,11 @@ class Bundler:
 # ------------------------------------------------------------------ command line
 
 
-def resolve_paths(args: argparse.Namespace) -> tuple[Path, Path, Path | None]:
+def resolve_paths(args: argparse.Namespace) -> tuple[Path, Path, Path | None, Path | None]:
     """Flags, then ``dashboard.json``, then the defaults. Exits on a missing folder."""
     config = json.loads(CONFIG_PATH.read_text()) if CONFIG_PATH.is_file() else {}
     paths = {}
-    for key in ("sweeps", "truth", "names"):
+    for key in ("sweeps", "truth", "names", "sites"):
         if getattr(args, key) is not None:
             paths[key] = getattr(args, key)
         elif key in config:
@@ -400,12 +425,13 @@ def resolve_paths(args: argparse.Namespace) -> tuple[Path, Path, Path | None]:
     for key in ("sweeps", "truth"):
         if not paths[key].is_dir():
             sys.exit(f"{key}: {paths[key]} is not a directory. Set it with --{key} or in {CONFIG_PATH.name}.")
-    names = paths["names"]
-    if not names.is_file():
-        if names != DEFAULT_PATHS["names"]:
-            sys.exit(f"names: {names} does not exist.")
-        names = None
-    return paths["sweeps"], paths["truth"], names
+    # Both files are optional, but only a missing default goes unremarked.
+    for key in ("names", "sites"):
+        if not paths[key].is_file():
+            if paths[key] != DEFAULT_PATHS[key]:
+                sys.exit(f"{key}: {paths[key]} does not exist.")
+            paths[key] = None
+    return paths["sweeps"], paths["truth"], paths["names"], paths["sites"]
 
 
 def make_handler(bundler: Bundler):
@@ -438,6 +464,7 @@ def main() -> None:
     paths.add_argument("--sweeps", type=Path, help="folder with one subfolder of artifacts per sweep")
     paths.add_argument("--truth", type=Path, help="folder of <patient_id>.json ground-truth files")
     paths.add_argument("--names", type=Path, help="variable groups JSON, for variable names and groups")
+    paths.add_argument("--sites", type=Path, help="site dictionary JSON, for each patient's tissue")
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("serve", parents=[paths], help="serve the dashboard, rebuilt on every page load")
     # Localhost by default: the bundle holds patient IDs and extracted values.
@@ -451,7 +478,11 @@ def main() -> None:
     if args.command == "export":
         args.out.write_bytes(bundler.script())
         return
-    print(f"Sweeps: {bundler.sweeps_dir}\nTruth:  {bundler.truth_dir}\nNames:  {bundler.names_path or 'none'}", flush=True)
+    print(
+        f"Sweeps: {bundler.sweeps_dir}\nTruth:  {bundler.truth_dir}\n"
+        f"Names:  {bundler.names_path or 'none'}\nSites:  {bundler.sites_path or 'none'}",
+        flush=True,
+    )
     bundler.script()  # Parse everything once now, not on the first page load.
     server = ThreadingHTTPServer((args.host, args.port), make_handler(bundler))
     print(f"\nOpen http://{args.host}:{args.port}/", flush=True)
