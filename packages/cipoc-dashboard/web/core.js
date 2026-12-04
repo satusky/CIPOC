@@ -30,6 +30,11 @@
    * data (status "s") was never extracted, so it keeps the "none" verdict and
    * is not scored, the same as every cell of a failed patient. So does an
    * untested cell: one with no ground-truth entry at all, unlike a blank one.
+   *
+   * A default code (status "d") is the no-value or unknown code a run fills in
+   * when the notes don't settle a variable. The "Default codes" filter scores
+   * it as the value it is, or as blank, which is what runs before schema 1.4
+   * recorded and so measures extraction alone.
    */
   const NONE = 0, MATCH = 1, WRONG = 2, MISSED = 3, SPURIOUS = 4, TN = 5;
   const VERDICT = ["none", "match", "wrong", "missed", "spurious", "tn"];
@@ -46,20 +51,26 @@
   };
 
   const UNSCORED_STATUS = new Set(["-", "s"]);
+  const DEFAULT_STATUS = "d";
   const UNTESTED = new Set((RAW.untested || []).map(([p, v]) => p * nV + v));
   const TRUTH = RAW.truth.map((row) => row.map(norm));
+  const verdictOf = (t, g) => (t == null ? (g == null ? TN : SPURIOUS) : g == null ? MISSED : g === t ? MATCH : WRONG);
   R.forEach((run, r) => {
     run.norm = run.pred.map((row) => row && row.map(norm));
-    run.verdict = new Uint8Array(nP * nV);
+    // Both readings of the default codes; applyDefaults picks one as run.verdict.
+    run.verdictScored = new Uint8Array(nP * nV);
+    run.verdictBlank = new Uint8Array(nP * nV);
     for (let p = 0; p < nP; p++) {
       const got = run.norm[p];
       if (!got) continue;
       for (let v = 0; v < nV; v++) {
         if (UNSCORED_STATUS.has(run.status[p][v]) || UNTESTED.has(p * nV + v)) continue;
         const t = TRUTH[p][v], g = got[v];
-        run.verdict[p * nV + v] = t == null ? (g == null ? TN : SPURIOUS) : g == null ? MISSED : g === t ? MATCH : WRONG;
+        run.verdictScored[p * nV + v] = verdictOf(t, g);
+        run.verdictBlank[p * nV + v] = run.status[p][v] === DEFAULT_STATUS ? verdictOf(t, null) : verdictOf(t, g);
       }
     }
+    run.verdict = run.verdictScored;
     // No digest (files from before schema 1.0) means an unknown configuration, never a replicate.
     run.configChanged = r > 0 && (run.config_digest == null || run.config_digest !== R[r - 1].config_digest);
   });
@@ -102,13 +113,14 @@
   /* ---- State ------------------------------------------------------------- */
   const STORE = "cipoc-eval-dashboard";
   const state = Object.assign(
-    { metric: "f1", stratify: "none", tissue: "all", year: "all", window: "config", view: "performance", theme: null },
+    { metric: "f1", stratify: "none", tissue: "all", year: "all", window: "config", view: "performance", defaults: "value", theme: null },
     (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })()
   );
   let variant = null;
   function set(key, value) {
     state[key] = value;
     try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* private window */ }
+    if (key === "defaults") applyDefaults();
     render();
   }
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -117,6 +129,10 @@
   };
   applyTheme();
   prefersDark.addEventListener("change", () => { applyTheme(); render(); });
+  const applyDefaults = () => {
+    for (const run of R) run.verdict = state.defaults === "blank" ? run.verdictBlank : run.verdictScored;
+  };
+  applyDefaults();
   const isDark = () => document.documentElement.dataset.theme === "dark";
 
   /* ---- Patients, strata, run windows ------------------------------------ */
@@ -782,6 +798,7 @@
       show("stratify") && field("Stratify", seg([["none", "None"], ["tissue", "Tissue"], ["year", "Year"]], state.stratify, (x) => set("stratify", x), "Stratify")),
       show("tissue") && field("Tissue", select([["all", "All"]].concat([...new Set(P.map((p) => p.tissue))].sort().map((t) => [t, t])), state.tissue, (x) => set("tissue", x), "Tissue filter")),
       show("year") && field("Year", select([["all", "All"]].concat(YEARS.map((year) => [String(year), String(year)])), state.year, (x) => set("year", x), "Year filter")),
+      show("defaults") && field("Default codes", seg([["value", "As values"], ["blank", "As blank"]], state.defaults, (x) => set("defaults", x), "Default codes")),
       show("window") && field("Variability window", select([["config", "Latest configuration"], ["last3", "Last 3 runs"], ["last5", "Last 5 runs"], ["all", "All runs"]],
         state.window, (x) => set("window", x), "Variability window")),
     ]);

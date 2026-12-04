@@ -44,6 +44,7 @@ PRIMARY_SITE = 400
 STATUS_CODES = {
     "extracted": "e",
     "structured_data": "s",
+    "default_code": "d",
     "not_found": "n",
     "not_applicable": "a",
     "error": "x",

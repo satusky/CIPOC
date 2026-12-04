@@ -155,7 +155,7 @@
 
   window.addEventListener("hashchange", E.render);
   E.mount({
-    filters: ["metric", "tissue", "year"],
+    filters: ["metric", "tissue", "year", "defaults"],
     lead: () => E.field("Run", E.select(R.map((_, r) => [String(r), E.runTitle(r)]).reverse(), String(current()),
       (x) => { location.hash = "run=" + encodeURIComponent(R[Number(x)].run_id); }, "Run")),
     render: (ps) => {
