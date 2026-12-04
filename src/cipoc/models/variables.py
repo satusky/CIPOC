@@ -92,13 +92,45 @@ class TargetGroup(VariableGroupInfo):
         )
 
 
+class DefaultCodes(BaseModel):
+    """An item's default codes, each null where the item has none."""
+    name: str | None = Field(default=None, description="The item's name, for people reading the file.")
+    absent: str | None = Field(default=None, description="No-value code, taken when the notes never mention the item or its group's corpus gate wasn't met, e.g. '00' for no chemotherapy.")
+    unknown: str | None = Field(default=None, description="Unknown code, taken when the notes discuss the item without settling a code, or never mention an item that has no no-value code.")
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("absent", "unknown")
+    @classmethod
+    def check_code(cls, value: str | None) -> str | None:
+        if value is not None and (not value or any(character.isspace() for character in value)):
+            raise ValueError(f"A default code must be non-empty with no whitespace, not {value!r}.")
+        return value
+
+
+class DefaultCodeTable(BaseModel):
+    """The default codes for variables the notes don't settle, keyed by item ID.
+
+    Every configured item has an entry, a pair of nulls when it has no default,
+    so a missing entry is a mistake rather than a choice.
+    """
+    items: dict[int, DefaultCodes] = Field(description="Each item's default codes.")
+    ssf_equivalents: DefaultCodes = Field(default_factory=DefaultCodes, description="The defaults for a CS Site-Specific Factor extracted in place of a requested item. An SSF listed in items takes its own entry instead.")
+    model_config = ConfigDict(extra="forbid")
+
+    def codes_for(self, item_id: int, *, ssf_equivalent: bool = False) -> DefaultCodes | None:
+        """The item's default codes, or None when it has no entry."""
+        if item_id in self.items:
+            return self.items[item_id]
+        return self.ssf_equivalents if ssf_equivalent else None
+
+
 class VariableOutput(BaseModel):
     """ Structured output for an extracted variable """
     item_id: int = Field(description="Item ID number.")
-    value: str | None = Field(description="Coded value for the variable. Must be selected from the valid codes and in the appropriate format. Return `None` if no value can be determined.")
+    value: str | None = Field(description="Coded value for the variable. Must be selected from the valid codes and in the appropriate format. Return `None` if the notes don't support a code, including when they don't mention the variable.")
     explanation: str = Field(description="Reasoning used for assigning the selected value.")
-    most_important_note: int | str | None = Field(description="Exact note_id of the supplied note containing the strongest evidence for the extracted value. Return the identifier, never quoted text, a note title, or an explanation. Preserve string IDs and leading zeroes. Return null if no value could be determined.")
-    spans: list[TextSpan] = Field(description="List of text span(s) in the clinical note that provide evidence for this claim. A span containing newline characters should be split into multiple spans at the newlines.")
+    most_important_note: int | str | None = Field(description="Exact note_id of the supplied note containing the strongest evidence for the extracted value, or, for a null value, the note that discusses the variable most directly. Return the identifier, never quoted text, a note title, or an explanation. Preserve string IDs and leading zeroes. Return null when spans is empty.")
+    spans: list[TextSpan] = Field(description="List of text span(s) in the clinical note that provide evidence for this claim. For a null value, the text that discusses the variable without settling a code; empty when the notes don't mention the variable. A span containing newline characters should be split into multiple spans at the newlines.")
     presence_confidence: ConfidenceLevel = confidence_field()
 
 

@@ -139,6 +139,19 @@ every site- or year-specific coding rule, and the reference data has a known
 gap: item 671's ranges aren't a complete procedure codebook. Review those cases
 before relying on them.
 
+**Default codes.** When the case is finalized, a variable the notes don't settle
+takes a code from `config/variable_defaults.json` and ends DEFAULT_CODE, with
+`default_kind` and `default_basis` saying which code and why. One the notes
+never mention takes its no-value code, such as `00` for no chemotherapy, or its
+unknown code if it has none. One the notes discuss without settling a code,
+which the extractor signals by returning null with the text it found, takes its
+unknown code. A group whose corpus gate wasn't met takes no-value codes only.
+Dates, items with neither code, site- and year-excluded items, the
+discriminators, and ERROR and BLOCKED results stay blank, as does any code the
+case's own code list doesn't offer. Nothing earlier in the run sees a default,
+so case facts, gates and stage release are unaffected. Setting
+`documents.default_codes_path` to null turns this off.
+
 ## Setup
 
 ```bash
@@ -271,8 +284,8 @@ agent's graph; saved diagrams are in `src/cipoc/agents/visualization/`.
 
 ## Run artifacts
 
-New artifacts use `schema_version` 1.3. The runtime and the Workbench read 1.0
-through 1.3. An artifact has five sections:
+New artifacts use `schema_version` 1.4. The runtime and the Workbench read 1.0
+through 1.4. An artifact has five sections:
 
 - `run`: run ID, timing, status, a config fingerprint (no credentials), and
   `contains_phi`.

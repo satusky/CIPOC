@@ -30,6 +30,7 @@ def build_config(client: httpx.Client) -> CipocConfig:
         "data_dictionary_path": str(RESOURCES / "naaccr_data_dictionary_v25.json"),
         "site_data_dictionary_path": str(RESOURCES / "cipoc_data_dictionary.json"),
         "variable_groups_path": str(RESOURCES / "variable_groups.json"),
+        "default_codes_path": str(RESOURCES / "variable_defaults.json"),
     }
     return CipocConfig(raw, model_kwargs={"http_client": client})
 

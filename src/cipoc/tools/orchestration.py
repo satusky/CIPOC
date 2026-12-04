@@ -742,7 +742,8 @@ def resolve_leftovers(
 
     Reason precedence is deliberate — site, then gate, then deps:
       * site does not match  -> NOT_APPLICABLE (a definitive exclusion)
-      * corpus gate unmet    -> NOT_APPLICABLE (a definitive exclusion)
+      * corpus gate unmet    -> NOT_APPLICABLE, marked ``gate_unmet`` so the
+                                variable can take its no-value code at finalize
       * otherwise            -> BLOCKED (defensive fallback for unexplained work)
     """
     def leftover_index(group: TargetGroup) -> int:
@@ -766,6 +767,7 @@ def resolve_leftovers(
         if not pending:
             continue
 
+        gate_unmet = False
         if not site_applies(group.applies_to, facts, tissue_codes=tissue_codes):
             status = VariableStatus.NOT_APPLICABLE
             reason = "Group does not apply to the case's primary site/histology."
@@ -774,6 +776,7 @@ def resolve_leftovers(
             status = VariableStatus.NOT_APPLICABLE
             reason = f"Corpus gate not met: {[gate.value for gate in group.gate or []]}."
             blockers = []
+            gate_unmet = True
         else:
             status = VariableStatus.BLOCKED
             reason = f"Prerequisite {stages[closing]}-stage extraction did not complete."
@@ -785,6 +788,7 @@ def resolve_leftovers(
                 status=status,
                 reason=reason,
                 blocking_item_ids=blockers if status == VariableStatus.BLOCKED else [],
+                gate_unmet=gate_unmet,
             )
     return updates
 

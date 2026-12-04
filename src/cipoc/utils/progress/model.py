@@ -710,6 +710,9 @@ def _apply_result(variable: VariableSnapshot, result: Any) -> VariableSnapshot:
     flag = None
     if extraction is not None and not is_valid:
         flag = "!"
+    elif status == VariableStatus.DEFAULT_CODE.value:
+        # The extraction behind a default is a null, so its confidence isn't the code's.
+        confidence = None
     elif value is not None and confidence == "low":
         flag = "?"
 

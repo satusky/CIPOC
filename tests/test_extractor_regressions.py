@@ -152,14 +152,30 @@ class ExtractorRegressionTests(unittest.TestCase):
         variable = VariableInfo(item_id=410, valid_codes={"1": "Right"})
         for updates in (
             {"item_id": 400}, {"most_important_note": 1}, {"most_important_note": 0},
-            {"spans": [{"note_id": 1, "text": "Evidence"}]},
-            {"most_important_note": "", "spans": [{"note_id": 1, "text": "Evidence"}]},
+            {"spans": [{"note_id": 1, "text": "Invented evidence"}]},
+            {"spans": [{"note_id": 999, "text": "Evidence"}]},
+            {"most_important_note": 999, "spans": [{"note_id": 1, "text": "Evidence"}]},
         ):
             with self.subTest(updates=updates):
                 model = FakeModel({410: [{**candidate(410, None), **updates}, candidate(410, None)]})
                 result = self.agent(model).run(self.input([variable]), progress=False)
                 self.assertTrue(result.extracted_values.variables[0].is_valid)
                 self.assertEqual(model.calls, {410: 2})
+
+    def test_a_null_may_quote_the_text_that_leaves_it_unsettled(self):
+        # The quote is what gives the variable its unknown default code later.
+        variable = VariableInfo(item_id=410, valid_codes={"1": "Right"})
+        spans = [{"note_id": 1, "text": "Evidence"}]
+        for citation in (1, None, ""):
+            with self.subTest(citation=citation):
+                model = FakeModel({410: [candidate(410, None, most_important_note=citation, spans=spans)]})
+                result = self.agent(model).run(self.input([variable]), progress=False)
+                extracted = result.extracted_values.variables[0]
+                self.assertTrue(extracted.is_valid, extracted.validation_errors)
+                self.assertEqual(model.calls, {410: 1})
+                self.assertEqual([span.text for span in extracted.spans], ["Evidence"])
+                case_result = to_case_results(VariableGroupInfo(variables=[variable]), result.extracted_values)[410]
+                self.assertEqual((case_result.status, case_result.value), (VariableStatus.NOT_FOUND, None))
 
     def test_blank_primary_citation_is_not_found_without_repair(self):
         variable = VariableInfo(item_id=3843, valid_codes={"1": "Well differentiated"})
@@ -268,7 +284,6 @@ class ExtractorRegressionTests(unittest.TestCase):
             ("additional invalid span", {"spans": [span, {**span, "text": "Invented"}]}, notes),
             ("invalid code", {"value": "9"}, notes),
             ("wrong item", {"item_id": 999}, notes),
-            ("null with evidence", {"value": None}, notes),
             ("ambiguous source", {"spans": [span, {**span, "note_id": 2}]},
              notes + [notes[0].model_copy(update={"note_id": 2})]),
             ("colliding source IDs", {}, notes + [notes[0].model_copy(update={"note_id": "1"})]),
@@ -401,7 +416,6 @@ class ExtractorRegressionTests(unittest.TestCase):
             ("ambiguous source offsets", {}, [notes[0].model_copy(update={"content": source + " " + source})]),
             ("invalid value", {"value": "9"}, notes),
             ("wrong item", {"item_id": 999}, notes),
-            ("null with evidence", {"value": None}, notes),
         ):
             with self.subTest(label=label):
                 response = {**candidate(410, "1", spans=[{"note_id": 1, "text": returned}]), **updates}
@@ -415,7 +429,7 @@ class ExtractorRegressionTests(unittest.TestCase):
                 self.assertFalse(validated.task.is_valid)
                 self.assertEqual(agent.route_after_validation(validated), "repair_invalid_extraction")
                 self.assertEqual(original.spans[0].text, returned)
-                if label not in {"invalid value", "wrong item", "null with evidence"}:
+                if label not in {"invalid value", "wrong item"}:
                     self.assertEqual(validated.task.candidate.spans[0].text, returned)
 
     def test_punctuation_correction_applies_to_group_and_repair_outputs(self):

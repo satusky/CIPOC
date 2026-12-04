@@ -473,13 +473,13 @@ class ExtractorAgent(BaseAgent):
                 errors.append(
                     f"Value {candidate.value!r} isn't one of the codes the histology code step offered."
                 )
-            if candidate.value is None and candidate.spans:
-                errors.append("Supporting text spans must be empty when no value is returned.")
-            elif candidate.value is not None and not candidate.spans:
+            # A null value may quote the text that discusses the variable without
+            # settling a code; that is what gives it the unknown default code.
+            if candidate.value is not None and not candidate.spans:
                 errors.append("No supporting text spans were returned.")
             citation = candidate.most_important_note
-            if candidate.value is None and citation is not None:
-                errors.append("Primary citation must be null when no value is returned.")
+            if candidate.value is None and not candidate.spans and citation is not None:
+                errors.append("Primary citation must be null when no value or spans are returned.")
             spans = list(candidate.spans)
             for index, span in enumerate(spans, start=1):
                 if not span.text.strip():

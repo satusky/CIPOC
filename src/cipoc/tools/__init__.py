@@ -43,6 +43,12 @@ from .orchestration import (
     to_case_results,
     build_report,
 )
+from .defaults import (
+    load_default_codes,
+    check_default_codes,
+    default_code_candidates,
+    default_code_results,
+)
 from .reportability import (
     CNS_TISSUES,
     is_reportable,
@@ -124,6 +130,10 @@ __all__ = [
     "eligible_groups",
     "pending_group",
     "resolve_leftovers",
+    "load_default_codes",
+    "check_default_codes",
+    "default_code_candidates",
+    "default_code_results",
     "out_of_year_results",
     "with_ssf_equivalents",
     "ssf_equivalent_results",
