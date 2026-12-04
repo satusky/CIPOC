@@ -115,6 +115,9 @@ class Outcome:
     # How the real extractor's two histology steps reached a 522 result. The
     # fake doesn't run the steps; it attaches this to the finished result.
     histology: HistologySelection | None = None
+    # For a null value, quote the note anyway: the notes discuss the variable
+    # without settling a code, which gives it the unknown default code.
+    quoted: bool = False
 
 
 @dataclass
@@ -350,7 +353,7 @@ class FakeExtractor:
         note = notes[0] if notes else None
         spans = (
             [TextSpan(note_id=note.note_id, text=note.content.splitlines()[0])]
-            if outcome.value is not None and note is not None
+            if (outcome.value is not None or outcome.quoted) and note is not None
             else []
         )
         return VariableOutput(

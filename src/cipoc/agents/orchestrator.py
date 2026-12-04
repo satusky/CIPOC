@@ -20,7 +20,7 @@ from langgraph.graph.message import add_messages
 from langchain.messages import AnyMessage, HumanMessage, SystemMessage
 
 from cipoc.llm import BaseAgentModel
-from cipoc.tools import build_corpus_descriptors, build_corpus_digests, VariableValueValidator, build_variable_group, load_data_dictionary, load_group_hierarchy, load_stages, load_variable_groups, evaluate_note_filter, eligible_groups, pending_group, resolve_leftovers, out_of_year_results, with_ssf_equivalents, ssf_equivalent_results, discriminator_results, with_discriminator_variables, overlay_schema_variable, derive_case_facts, candidate_gross_sites, not_found_results, to_case_results, build_report, load_scoping_dictionary, check_primary_site_coverage, check_histology_pairs, histology_pairs, build_histology_scope, lookup_variable_info, tissue_site_codes, checkpoint_one_stop_reason, checkpoint_two_stop_reason, stop_pending_results
+from cipoc.tools import build_corpus_descriptors, build_corpus_digests, VariableValueValidator, build_variable_group, load_data_dictionary, load_group_hierarchy, load_stages, load_variable_groups, evaluate_note_filter, eligible_groups, pending_group, resolve_leftovers, out_of_year_results, with_ssf_equivalents, ssf_equivalent_results, discriminator_results, with_discriminator_variables, overlay_schema_variable, derive_case_facts, candidate_gross_sites, not_found_results, to_case_results, build_report, load_scoping_dictionary, check_primary_site_coverage, check_histology_pairs, histology_pairs, build_histology_scope, lookup_variable_info, tissue_site_codes, checkpoint_one_stop_reason, checkpoint_two_stop_reason, stop_pending_results, load_default_codes, check_default_codes, default_code_candidates, default_code_results
 from cipoc.tools.scoping import HISTOLOGY_ITEM
 from cipoc.utils import CipocConfig, ObservabilityCollector, run_graph_stream
 from cipoc.utils.progress.events import ProgressEvent
@@ -32,6 +32,7 @@ from cipoc.models import (
     CaseVariableResult,
     ClinicalNote,
     ConfidenceLevel,
+    DefaultCodeTable,
     NoteDigest,
     NoteCorpusDescriptors,
     NoteSelectionProvenance,
@@ -247,6 +248,7 @@ class OrchestratorAgent(BaseAgent):
         # metadata and the scoping dictionary supplies case-scoped codes.
         self._data_dictionary_path = self._config.documents().data_dictionary_path
         self._site_data_dictionary_path = self._config.documents().site_data_dictionary_path
+        self._default_codes_path = self._config.documents().default_codes_path
 
     @cached_property
     def _data_dictionary(self) -> dict:
@@ -275,6 +277,21 @@ class OrchestratorAgent(BaseAgent):
         )
         check_histology_pairs(scoping, self._histology_pairs)
         return scoping
+
+    @cached_property
+    def _default_codes(self) -> DefaultCodeTable | None:
+        """The no-value and unknown codes, read once per agent on first use.
+
+        Deferred like ``_site_dictionary``. Each code must be one of its item's
+        NAACCR codes, so a typo fails the run instead of leaving the variable
+        blank in every case. None when the config turns default codes off.
+        """
+        path = getattr(self, "_default_codes_path", None)
+        if path is None:
+            return None
+        table = load_default_codes(path)
+        check_default_codes(table, self._data_dictionary, self._value_validator)
+        return table
 
     @cached_property
     def _tissue_codes(self) -> dict[str, frozenset[str]]:
@@ -735,11 +752,52 @@ class OrchestratorAgent(BaseAgent):
 
     def finalize_case(self, state: CaseState) -> dict:
         """Flow Step 8. All variables are terminal (or a fatal blocker stopped the
-        run); roll the results into a review report flagging errors, invalid
+        run). First, each variable the notes didn't settle takes its default
+        code, where it has one the case's codes accept (``_default_code_results``).
+        Then the results roll into a review report flagging errors, invalid
         extractions, low-confidence values, and more than one candidate gross
         site. ``to_case()`` then folds this into the durable ``Case`` snapshot
         returned to the caller."""
-        return {"report": build_report(state.variable_results, state.case_facts)}
+        defaults = self._default_code_results(state)
+        report = build_report({**state.variable_results, **defaults}, state.case_facts)
+        if not defaults:
+            return {"report": report}
+        return {"report": report, "variable_results": defaults}
+
+    def _default_code_results(self, state: CaseState) -> dict[int, CaseVariableResult]:
+        """The ``DEFAULT_CODE`` results for the variables the notes didn't settle.
+
+        Applied here, after every variable is terminal, so case facts, gates and
+        stage release never see a default. Each candidate is scoped against the
+        final case facts, as ``plan_extraction`` scopes a group, and an SSF
+        equivalent keeps its schema's codes, so a default is offered only when
+        the case's own code list accepts it.
+        """
+        table = self._default_codes
+        if table is None:
+            return {}
+        ssf_item_ids = set(state.ssf_equivalents)
+        candidates = set(default_code_candidates(
+            state.variable_results, table, ssf_item_ids=ssf_item_ids
+        ))
+        if not candidates:
+            return {}
+        scoped: dict[int, VariableInfo] = {}
+        groups = with_ssf_equivalents(
+            state.target_variables, state.ssf_equivalents, self._site_dictionary
+        )
+        for group in groups:
+            wanted = [variable for variable in group.variables if variable.item_id in candidates]
+            if wanted:
+                group = self._scope_group(group.model_copy(update={"variables": wanted}), state.case_facts)
+                scoped.update((variable.item_id, variable) for variable in group.variables)
+        return default_code_results(
+            state.variable_results,
+            scoped,
+            table,
+            ssf_item_ids=ssf_item_ids,
+            validator=self._value_validator,
+        )
 
 
     # --- Public API ---
@@ -834,6 +892,9 @@ class OrchestratorAgent(BaseAgent):
             data_dictionary_digest=self._sha256_digest(self._data_dictionary_path),
             site_data_dictionary_digest=self._sha256_digest(
                 self._site_data_dictionary_path
+            ),
+            default_codes_digest=self._sha256_digest(
+                getattr(self, "_default_codes_path", None)
             ),
             prompt_digests=prompt_digests,
             cipoc_version=cipoc_version,

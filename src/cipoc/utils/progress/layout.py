@@ -28,6 +28,7 @@ STATUS_DISPLAY: dict[str, tuple[str, str, str]] = {
     "coding": ("\u00b7", "coding", "active"),
     "structured_data": ("\u25a3", "struct", "ok"),
     "extracted": ("\u2714", "extracted", "ok"),
+    "default_code": ("\u25cc", "default", "dim"),
     "not_found": ("\u2205", "not found", "dim"),
     "not_applicable": ("\u2297", "n/a", "dim"),
     "blocked": ("\u2298", "blocked", "warn"),
@@ -38,6 +39,7 @@ STATUS_DISPLAY: dict[str, tuple[str, str, str]] = {
 TALLY_GLYPHS = (
     ("extracted", "\u2714", "ok"),
     ("structured_data", "\u25a3", "ok"),
+    ("default_code", "\u25cc", "dim"),
     ("not_found", "\u2205", "dim"),
     ("not_applicable", "\u2297", "dim"),
     ("blocked", "\u2298", "warn"),
@@ -201,6 +203,8 @@ def value_cells(variable: VariableSnapshot, cols: Columns) -> list[Cell]:
     """
     if variable.status in {"extracted", "structured_data"}:
         text, style = str(variable.value), "ok"
+    elif variable.status == "default_code":
+        text, style = str(variable.value), "dim"
     elif variable.detail:
         text, style = variable.detail, ("err" if variable.status == "error" else "dim")
     elif variable.terminal:

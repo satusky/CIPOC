@@ -63,5 +63,6 @@ documents:
   data_dictionary_path: naaccr_data_dictionary_v25.json
   site_data_dictionary_path: cipoc_data_dictionary.json
   variable_groups_path: variable_groups.json
+  default_codes_path: variable_defaults.json
   # variable_groups_path: initial_extraction_test.json
   # variable_groups_path: just_primary_site.json

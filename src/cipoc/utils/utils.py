@@ -45,6 +45,10 @@ class DocumentsConfig(BaseModel):
         default=Path("config/variable_groups.json"),
         description="Path to the JSON defining the extraction target variable groups (the orchestrator's plan).",
     )
+    default_codes_path: Path | None = Field(
+        default=Path("config/variable_defaults.json"),
+        description="Path to the JSON of each item's no-value and unknown codes, applied when a case is finalized to variables the notes don't settle. Null turns default codes off.",
+    )
     model_config = ConfigDict(extra="allow")
 
 # User-edited runtime config; resolved relative to the current working directory.

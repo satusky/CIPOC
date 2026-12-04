@@ -129,10 +129,14 @@ class VariableValueValidator:
                 f"Expected item ID {variable.item_id}, received {candidate.item_id}."
             )
 
-        value = candidate.value
-        if value is None:
-            return errors
+        if candidate.value is not None:
+            errors.extend(self.value_errors(variable, candidate.value))
+        return errors
 
+    def value_errors(self, variable: VariableInfo, value: str) -> list[str]:
+        """What's wrong with ``value`` as a code for ``variable``; empty when it's valid."""
+        self.preflight(variable)
+        errors: list[str] = []
         if not value.strip():
             errors.append("Value must not be empty; use null for an undetermined value.")
         if not self._is_free_text(variable) and any(character.isspace() for character in value):

@@ -38,6 +38,7 @@ class OrchestratorConfigFingerprint(_RunModel):
     variable_groups_digest: str = Field(min_length=1)
     data_dictionary_digest: str | None = None
     site_data_dictionary_digest: str | None = None
+    default_codes_digest: str | None = None
     prompt_digests: dict[str, str] = Field(default_factory=dict)
     cipoc_version: str | None = None
 
@@ -90,7 +91,7 @@ class OrchestratorRunCorpus(_RunModel):
 class OrchestratorRunResult(_RunModel):
     """Canonical completed-run artifact consumed across the JSON boundary."""
 
-    schema_version: Literal["1.0", "1.1", "1.2", "1.3"] = "1.3"
+    schema_version: Literal["1.0", "1.1", "1.2", "1.3", "1.4"] = "1.4"
     run: OrchestratorRunInfo
     case: Case
     inputs: OrchestratorRunInputs
@@ -101,7 +102,7 @@ class OrchestratorRunResult(_RunModel):
     def validate_completed_status(self):
         if self.run.status != "completed":
             raise ValueError("A completed run result requires status 'completed'.")
-        if self.schema_version in {"1.1", "1.2", "1.3"} and self.observability.collection_status is None:
+        if self.schema_version in {"1.1", "1.2", "1.3", "1.4"} and self.observability.collection_status is None:
             raise ValueError(f"Schema {self.schema_version} requires an explicit observability collection status.")
         return self
 
@@ -109,7 +110,7 @@ class OrchestratorRunResult(_RunModel):
 class OrchestratorRunFailure(_RunModel):
     """Partial artifact retained when orchestration raises before finalization."""
 
-    schema_version: Literal["1.0", "1.1", "1.2", "1.3"] = "1.3"
+    schema_version: Literal["1.0", "1.1", "1.2", "1.3", "1.4"] = "1.4"
     run: OrchestratorRunInfo
     inputs: OrchestratorRunInputs
     corpus: OrchestratorRunCorpus | None = None
@@ -120,7 +121,7 @@ class OrchestratorRunFailure(_RunModel):
     def validate_failed_status(self):
         if self.run.status != "failed":
             raise ValueError("A run failure requires status 'failed'.")
-        if self.schema_version in {"1.1", "1.2", "1.3"} and self.observability.collection_status is None:
+        if self.schema_version in {"1.1", "1.2", "1.3", "1.4"} and self.observability.collection_status is None:
             raise ValueError(f"Schema {self.schema_version} requires an explicit observability collection status.")
         return self
 

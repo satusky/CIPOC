@@ -11,6 +11,7 @@ class VariableStatus(str, Enum):
     PENDING = "pending"
     STRUCTURED_DATA = "structured_data"
     EXTRACTED = "extracted"
+    DEFAULT_CODE = "default_code"
     NOT_FOUND = "not_found"
     NOT_APPLICABLE = "not_applicable"
     ERROR = "error"
@@ -20,11 +21,27 @@ class VariableStatus(str, Enum):
 COMPLETED_VARIABLE_STATUSES = {
     VariableStatus.STRUCTURED_DATA,
     VariableStatus.EXTRACTED,
+    VariableStatus.DEFAULT_CODE,
     VariableStatus.NOT_FOUND,
     VariableStatus.NOT_APPLICABLE,
     VariableStatus.ERROR,
 }
 TERMINAL_VARIABLE_STATUSES = COMPLETED_VARIABLE_STATUSES | {VariableStatus.BLOCKED}
+
+
+class DefaultCodeKind(str, Enum):
+    """Which of an item's default codes a ``DEFAULT_CODE`` result holds."""
+
+    ABSENT = "absent"
+    UNKNOWN = "unknown"
+
+
+class DefaultCodeBasis(str, Enum):
+    """Why a variable took a default code instead of one read from the notes."""
+
+    NOT_MENTIONED = "not_mentioned"
+    UNSETTLED = "unsettled"
+    GATE_UNMET = "gate_unmet"
 
 
 class ExtractionStop(str, Enum):
@@ -69,6 +86,18 @@ class CaseVariableResult(BaseModel):
         default=None,
         description="Set when extraction didn't run because a case-level determination stopped it. The case holds the evidence, so the variable carries no reason of its own.",
     )
+    gate_unmet: bool = Field(
+        default=False,
+        description="Set on a not-applicable variable whose group closed because its corpus gate wasn't met, rather than because the site excluded it. Such a variable takes its no-value code when the case is finalized, if it has one.",
+    )
+    default_kind: DefaultCodeKind | None = Field(
+        default=None,
+        description="For a default-code variable, which default it holds: the item's no-value code (absent) or its unknown code.",
+    )
+    default_basis: DefaultCodeBasis | None = Field(
+        default=None,
+        description="For a default-code variable, why it took a default: the notes never mention it, they discuss it without settling a code, or its group's corpus gate wasn't met.",
+    )
 
     @model_validator(mode="after")
     def validate_status(self):
@@ -99,6 +128,30 @@ class CaseVariableResult(BaseModel):
                 raise ValueError(
                     "The case value must match the validated extraction value."
                 )
+
+        elif self.status == VariableStatus.DEFAULT_CODE:
+            if self.value is None:
+                raise ValueError("Default-code variables require a value.")
+            if self.default_kind is None or self.default_basis is None:
+                raise ValueError("Default-code variables require a default kind and basis.")
+            if self.default_basis == DefaultCodeBasis.GATE_UNMET:
+                if self.extraction is not None:
+                    raise ValueError("A default for an unmet gate cannot carry an extraction.")
+                if not self.reason:
+                    raise ValueError("A default for an unmet gate requires the gate's reason.")
+            else:
+                if (
+                    self.extraction is None
+                    or not self.extraction.is_valid
+                    or self.extraction.value is not None
+                ):
+                    raise ValueError(
+                        "A default for a variable the notes didn't settle requires a valid extraction with no value."
+                    )
+                if (self.default_basis == DefaultCodeBasis.UNSETTLED) != bool(self.extraction.spans):
+                    raise ValueError(
+                        "A default's basis must be unsettled exactly when its extraction quotes the notes."
+                    )
 
         elif self.status == VariableStatus.NOT_FOUND:
             if (
@@ -134,13 +187,20 @@ class CaseVariableResult(BaseModel):
             raise ValueError("Only blocked variables may identify blocking variable IDs.")
         if self.status != VariableStatus.NOT_APPLICABLE and self.stopped_by is not None:
             raise ValueError("Only not-applicable variables may record a case-level stop.")
+        if self.status != VariableStatus.NOT_APPLICABLE and self.gate_unmet:
+            raise ValueError("Only not-applicable variables may record an unmet gate.")
+        if self.status != VariableStatus.DEFAULT_CODE and (
+            self.default_kind is not None or self.default_basis is not None
+        ):
+            raise ValueError("Only default-code variables may record a default kind or basis.")
         if self.status not in {
             VariableStatus.STRUCTURED_DATA,
             VariableStatus.EXTRACTED,
+            VariableStatus.DEFAULT_CODE,
         }:
             if self.value is not None:
                 raise ValueError(
-                    "Only structured-data or extracted variables may carry a value."
+                    "Only structured-data, extracted or default-code variables may carry a value."
                 )
 
         return self

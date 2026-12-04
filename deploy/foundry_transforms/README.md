@@ -50,7 +50,8 @@ transforms-python/
             ├── config.yaml          # ← deploy/foundry_transforms/config.yaml
             ├── naaccr_data_dictionary_v25.json   # ← documents/manuals/naaccr_data_dictionary_v25.json
             ├── cipoc_data_dictionary.json        # ← documents/cipoc_data_dictionary.json
-            └── variable_groups.json              # ← config/variable_groups.json
+            ├── variable_groups.json              # ← config/variable_groups.json
+            └── variable_defaults.json            # ← config/variable_defaults.json
 ```
 
 Both data dictionaries are gitignored, so a fresh clone of this repository

@@ -31,6 +31,8 @@ from .notes import (
 
 from .variables import (
     VariableInfo,
+    DefaultCodes,
+    DefaultCodeTable,
     VariableOutput,
     VariableGroupInfo,
     VariableGroupOutput,
@@ -58,6 +60,8 @@ from .rules import (
 
 from .case import (
     VariableStatus,
+    DefaultCodeKind,
+    DefaultCodeBasis,
     ExtractionStop,
     ReportabilityStop,
     CaseVariableResult,
@@ -133,6 +137,8 @@ __all__ = [
     "NoteDigest",
     "NoteCorpusDescriptors",
     "VariableInfo",
+    "DefaultCodes",
+    "DefaultCodeTable",
     "VariableOutput",
     "VariableGroupInfo",
     "VariableGroupOutput",
@@ -160,6 +166,8 @@ __all__ = [
     "NoteSelectionProvenance",
     "CaseVariableResult",
     "SsfEquivalent",
+    "DefaultCodeKind",
+    "DefaultCodeBasis",
     "ExtractionStop",
     "ReportabilityStop",
     "ReviewFlagType",
