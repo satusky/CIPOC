@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const { loadWorkbench, canonicalResult, descendants } = require("./helpers");
 
-for (const schemaVersion of ["1.0", "1.1", "1.2", "1.3"]) {
+for (const schemaVersion of ["1.0", "1.1", "1.2", "1.3", "1.4"]) {
 test(`recognizes canonical ${schemaVersion} and indexes every result domain without rewriting it`, () => {
   const { context } = loadWorkbench();
   const result = canonicalResult(schemaVersion);
@@ -159,7 +159,7 @@ test("a checkpoint 2 stop shows its checkpoint and coded reason", () => {
 });
 
 test("artifacts without a stop render no stop chip, and a malformed stop is rejected", () => {
-  for (const schemaVersion of ["1.0", "1.2", "1.3"]) {
+  for (const schemaVersion of ["1.0", "1.2", "1.3", "1.4"]) {
     const { context, document } = loadWorkbench();
     context.result = canonicalResult(schemaVersion);
     vm.runInContext("indexState(result)", context);
@@ -422,6 +422,48 @@ test("hormonal therapy and immunotherapy are independent treatment gate evidence
     const note = vm.runInContext("noteDetail('note-2').textContent", context);
     assert.ok(note.includes(name.replace(/_/g, " ") + "present"));
   }
+});
+
+test("a 1.4 default code shows its kind and basis, and a gate-closed group still reads as excluded", () => {
+  const { context } = loadWorkbench();
+  const result = canonicalResult("1.4");
+  result.inputs.target_variables.push({
+    group_id: "treatment", name: "Treatment", extract_as_group: true, stage: "dependent",
+    gate: ["treatment_present"], applies_to: null, note_filter: null,
+    variables: [{ item_id: 1390, name: "RX Summ--Chemo" }, { item_id: 1220, name: "RX Date Chemo" }],
+  });
+  const reason = "Corpus gate not met: ['treatment_present'].";
+  Object.assign(result.case.variable_results, {
+    1390: {
+      item_id: 1390, status: "default_code", value: "00", extraction: null, reason, blocking_item_ids: [],
+      gate_unmet: false, default_kind: "absent", default_basis: "gate_unmet",
+    },
+    1220: {
+      item_id: 1220, status: "not_applicable", value: null, extraction: null, reason, blocking_item_ids: [],
+      gate_unmet: true, default_kind: null, default_basis: null,
+    },
+  });
+  context.result = result;
+  vm.runInContext("indexState(result)", context);
+
+  assert.equal(vm.runInContext("statusLabel('default_code')", context), "Default code");
+  assert.equal(vm.runInContext("defaultSummary(App.case.variable_results['1390'])", context),
+    "no-value code, because its group's corpus gate wasn't met");
+  const state = vm.runInContext("groupState(App.groupById.get('treatment'))", context);
+  assert.equal(state.kind, "excluded");
+  assert.equal(state.reason, reason);
+  assert.equal(state.coded, 0);
+  const entry = "App.variables.find((v) => v.item_id === 1390)";
+  assert.equal(vm.runInContext(`indicatorFor(${entry}, 'confidence').key`, context), "default_code");
+  assert.equal(vm.runInContext(`indicatorFor(${entry}, 'confidence').hollow`, context), false);
+  assert.match(vm.runInContext("variableDetail(1390).textContent", context), /Default code.*no-value code/);
+  assert.match(vm.runInContext("variableDetail(1390).textContent", context), /corpus gate wasn't met/);
+
+  // The gate was wrong exactly when a value it gave misses.
+  vm.runInContext("indexTruth({1390: '00', 1220: ''}, 'test')", context);
+  assert.equal(vm.runInContext("groupVerdict(App.groupById.get('treatment')).finding", context), null);
+  vm.runInContext("indexTruth({1390: '01', 1220: '20200101'}, 'test')", context);
+  assert.equal(vm.runInContext("groupVerdict(App.groupById.get('treatment')).finding", context), "wrongly_excluded");
 });
 
 test("applicability preserves breast OR (cutaneous site AND melanoma) and historical leaves", () => {

@@ -123,7 +123,9 @@ function groupVerdict(group) {
   let finding = null;
   if (roll.tested > 0) {
     const expectsValues = entries.some((v) => exactValue(truthFor(v.item_id)) !== "");
-    if (state.kind === "excluded" && expectsValues) finding = "wrongly_excluded";
+    /* An excluded group's items are blank, or hold the no-value codes its gate
+       gave them, so the gate was wrong exactly when one of them misses. */
+    if (state.kind === "excluded" && roll.correct < roll.tested) finding = "wrongly_excluded";
     else if (state.kind !== "excluded" && state.coded > 0 && !expectsValues) {
       finding = "wrongly_admitted";
     }
