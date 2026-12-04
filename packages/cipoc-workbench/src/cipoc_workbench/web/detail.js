@@ -513,7 +513,8 @@ function variableDetail(itemId) {
     ["group", crossLink("group", entry.group_id, entry.group_name)],
     ["status", resultLabel(result)],
     ["value", result.value == null ? "\u2014" : result.value],
-    ["confidence", extraction ? extraction.presence_confidence : null],
+    ["default", defaultSummary(result)],
+    ["confidence", extraction && result.status !== "default_code" ? extraction.presence_confidence : null],
     ["valid", extraction ? (extraction.is_valid ? "yes" : "no") : null],
     ["attempts", extraction ? extraction.extraction_attempts : null],
     ["reason", result.reason || null],
@@ -620,7 +621,9 @@ function variableDetail(itemId) {
       ? attempts.map(attemptCard)
       : h("p", { class: "faint", text: result.status === "structured_data"
           ? "Supplied as structured data; no extraction was attempted."
-          : "No attempt records in this run artifact." })));
+          : result.default_basis === "gate_unmet"
+            ? "Not extracted: its group's corpus gate wasn't met."
+            : "No attempt records in this run artifact." })));
 
   body.append(exchangeSection("Variable-level calls", variableExchanges(id)));
 

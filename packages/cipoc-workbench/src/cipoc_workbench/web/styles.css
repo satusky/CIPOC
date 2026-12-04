@@ -986,6 +986,9 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
    value sets no --wash at all and falls through to the 0% default. */
 .s-extracted       { --dot: var(--extracted); --wash: var(--wash-1); --rim: var(--rim-1); }
 .s-structured_data { --dot: var(--structured); --wash: var(--wash-1); --rim: var(--rim-1); }
+/* A default code is the not-found grey, filled: a value, but one the rules gave
+   rather than the notes. Fill alone separates it from `not_found`. */
+.s-default_code    { --dot: var(--not-found); --wash: var(--wash-1); --rim: var(--rim-quiet); }
 .s-not_found       { --dot: var(--not-found); --rim: var(--rim-quiet); }
 .s-not_applicable  { --dot: var(--not-applicable); --rim: var(--rim-mute); }
 .s-blocked         { --dot: var(--blocked); --rim: var(--rim-alarm); }

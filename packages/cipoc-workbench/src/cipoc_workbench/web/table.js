@@ -3,14 +3,17 @@
  * "Derived" means the value came in as structured data rather than from the
  * extractor; that is the recorded status, not an inference. */
 
+const SOURCE = { structured_data: "derived", default_code: "default" };
+
 const COLUMNS = [
   { key: "item_id",    label: "Item",       cls: "num",  get: (v) => v.item_id },
   { key: "name",       label: "Variable",   get: (v) => v.name },
   { key: "group_name", label: "Group",      get: (v) => v.group_name },
-  { key: "source",     label: "Source",     get: (v) => (v.result.status === "structured_data" ? "derived" : "extracted") },
+  { key: "source",     label: "Source",     get: (v) => SOURCE[v.result.status] || "extracted" },
   { key: "status",     label: "Status",     get: (v) => v.result.status },
   { key: "value",      label: "Value",      cls: "code", get: (v) => v.result.value || "" },
-  { key: "confidence", label: "Confidence", get: (v) => (v.result.extraction || {}).presence_confidence || "" },
+  { key: "confidence", label: "Confidence", get: (v) => (v.result.status === "default_code" ? ""
+      : (v.result.extraction || {}).presence_confidence || "") },
   { key: "valid",      label: "Valid",      get: (v) => {
       const e = v.result.extraction;
       return e ? (e.is_valid ? "yes" : "no") : "";

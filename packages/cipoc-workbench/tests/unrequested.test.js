@@ -244,7 +244,7 @@ test("artifacts with only requested results index and render as before", () => {
   const example = JSON.parse(fs.readFileSync(
     path.join(__dirname, "..", "src", "cipoc_workbench", "example", "case_state.json"), "utf8"));
   const artifacts = [["bundled 1.0 example", example],
-    ...["1.0", "1.1", "1.2", "1.3"].map((version) => [version, canonicalResult(version)])];
+    ...["1.0", "1.1", "1.2", "1.3", "1.4"].map((version) => [version, canonicalResult(version)])];
   for (const [label, result] of artifacts) {
     const h = indexed(result);
     assert.ok(h.evaluate("App.groups === App.inputs.target_variables"), label);

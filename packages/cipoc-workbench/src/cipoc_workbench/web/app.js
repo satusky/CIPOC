@@ -104,6 +104,7 @@ const App = {
 const STATUS = {
   extracted:       { label: "Extracted" },
   structured_data: { label: "Structured" },
+  default_code:    { label: "Default code" },
   not_found:       { label: "Not found" },
   not_applicable:  { label: "Not applicable" },
   blocked:         { label: "Blocked" },
@@ -122,6 +123,21 @@ const STOP = {
 const stopLabel = (s) => (STOP[s] || { label: String(s).replace(/_/g, " ") }).label;
 const resultLabel = (result) => (result.stopped_by ? stopLabel(result.stopped_by) : statusLabel(result.status));
 const resultReason = (result) => result.reason || (result.stopped_by ? stopLabel(result.stopped_by) : null);
+
+/* A `default_code` value wasn't read from the notes: the case is finalized with
+ * the item's no-value code (absent) or unknown code, for the reason its basis
+ * names. Its extraction, when there is one, is the null it replaced. */
+const DEFAULT_KIND = { absent: "no-value code", unknown: "unknown code" };
+const DEFAULT_BASIS = {
+  not_mentioned: "the notes don't mention it",
+  unsettled: "the notes discuss it without settling a code",
+  gate_unmet: "its group's corpus gate wasn't met",
+};
+const defaultSummary = (result) => result.status !== "default_code" ? null
+  : (DEFAULT_KIND[result.default_kind] || result.default_kind) + ", because "
+    + (DEFAULT_BASIS[result.default_basis] || result.default_basis);
+const isGateClosed = (result) => result.status === "not_applicable"
+  || (result.status === "default_code" && result.default_basis === "gate_unmet");
 
 const CONFIDENCE_LEVELS = ["max", "high", "medium", "low"];
 
@@ -163,10 +179,12 @@ const LENSES = {
     labelFor: (cls) => (CONFIDENCE_LEVELS.includes(cls) ? cls : statusLabel(cls).toLowerCase()),
     /* `structured_data` carries a value but never an extraction, so it has no
        rating to show and falls through to its status colour -- filled, because
-       it does hold a value. */
+       it does hold a value. A `default_code` does the same: its extraction's
+       confidence belongs to the null it replaced, not to the code. */
     reading: (entry) => {
       const level = (entry.result.extraction || {}).presence_confidence;
-      return hasValue(entry.result) && CONFIDENCE_LEVELS.includes(level)
+      return hasValue(entry.result) && entry.result.status !== "default_code"
+        && CONFIDENCE_LEVELS.includes(level)
         ? level : entry.result.status;
     },
     /* What a screen reader says for a bubble. Separate from labelFor because
@@ -263,9 +281,9 @@ function normalizeRunResult(result) {
   if (!result || typeof result !== "object" || Array.isArray(result)) {
     throw new Error("Expected an OrchestratorRunResult JSON object.");
   }
-  if (!["1.0", "1.1", "1.2", "1.3"].includes(result.schema_version)) {
+  if (!["1.0", "1.1", "1.2", "1.3", "1.4"].includes(result.schema_version)) {
     const version = result.schema_version == null ? "missing" : String(result.schema_version);
-    throw new Error("Unsupported schema_version " + version + "; expected 1.0, 1.1, 1.2 or 1.3.");
+    throw new Error("Unsupported schema_version " + version + "; expected 1.0, 1.1, 1.2, 1.3 or 1.4.");
   }
 
   for (const domain of ["run", "case", "inputs", "corpus", "observability"]) {
@@ -664,13 +682,15 @@ function groupState(group) {
   for (const r of items) counts[r.status] = (counts[r.status] || 0) + 1;
 
   const total = items.length;
-  const na = counts.not_applicable || 0;
+  /* A group its corpus gate closed still reads as excluded when its items took
+     their no-value codes: the gate decided them, not the notes. */
+  const closed = items.filter(isGateClosed).length;
   const unresolved = (counts.error || 0) + (counts.blocked || 0);
   const coded = (counts.extracted || 0) + (counts.structured_data || 0);
 
   let kind = "ran";
   let label = "complete";
-  if (total > 0 && na === total) {
+  if (total > 0 && closed === total) {
     kind = "excluded";
     label = "excluded";
   } else if (counts.pending) {
