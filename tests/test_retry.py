@@ -6,6 +6,7 @@ agent graph driven by a stub model.
 """
 
 import asyncio
+import json
 import logging
 import os
 import unittest
@@ -422,6 +423,12 @@ class StructuredOutputTests(unittest.TestCase):
                     agent.structured(Answer, messages)
         self.assertEqual(len(requests), 3)
         self.assertTrue(all(request.url.host == "mock-transport.invalid" for request in requests))
+        # The endpoint is asked to hold output to the schema, not just shown it.
+        response_format = json.loads(requests[0].content)["response_format"]
+        self.assertEqual(response_format["type"], "json_schema")
+        self.assertIs(response_format["json_schema"]["strict"], True)
+        self.assertIs(response_format["json_schema"]["schema"]["additionalProperties"], False)
+        self.assertEqual(response_format["json_schema"]["schema"]["required"], ["answer"])
 
     def test_databricks_requires_complete_raw_json_even_when_upstream_parsed(self):
         from langchain_core.messages import AIMessage
@@ -547,9 +554,11 @@ class StructuredOutputTests(unittest.TestCase):
         class Model:
             include_raw = None
             schema = None
+            strict = None
 
-            def with_structured_output(self, schema, *, method, include_raw=False):
+            def with_structured_output(self, schema, *, method, strict=None, include_raw=False):
                 self.schema = schema
+                self.strict = strict
                 self.include_raw = include_raw
                 return Runnable()
 
@@ -567,6 +576,10 @@ class StructuredOutputTests(unittest.TestCase):
         self.assertTrue(agent._model.include_raw)
         self.assertIsInstance(agent._model.schema, dict)
         self.assertEqual(agent._model.schema["title"], "NoteSummary")
+        # Strict, with the schema made strict the way the SDK makes a Pydantic one.
+        self.assertIs(agent._model.strict, True)
+        self.assertIs(agent._model.schema["additionalProperties"], False)
+        self.assertEqual(agent._model.schema["required"], ["summary", "keywords"])
 
     def test_standard_json_schema_uses_native_pydantic_parsing(self):
         from cipoc.agents.note_scanner import NoteSummary

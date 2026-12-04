@@ -710,7 +710,7 @@ class TreatmentGateTests(unittest.TestCase):
             ) for variable in group.variables
         }
         for concept, item_ids in (
-            ("hormonal_therapy", {710, 1230}), ("immunotherapy", {720, 1240})
+            ("hormonal_therapy", {1400, 1230}), ("immunotherapy", {1410, 1240})
         ):
             with self.subTest(concept=concept):
                 note = ProcessedClinicalNote(

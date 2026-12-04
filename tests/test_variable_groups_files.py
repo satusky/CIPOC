@@ -8,6 +8,25 @@ from cipoc.tools import load_group_hierarchy, load_stages, load_variable_groups
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
+# Files that add variables to shared groups, where the other copies only add
+# groups of their own. A shared group must match once those variables are set
+# aside.
+ADDS_VARIABLES = {"variable_groups_+historical.json"}
+
+
+def set_aside(file_a, value_a, file_b, value_b, key):
+    """The pair with the wider file's ``key`` list cut down to the other's entries.
+
+    Order is kept, so the shared entries must still come in the same order, and
+    an entry the narrower file has but the wider one lacks still fails.
+    """
+    if (file_a in ADDS_VARIABLES) == (file_b in ADDS_VARIABLES):
+        return value_a, value_b
+    if file_b in ADDS_VARIABLES:
+        value_b, value_a = set_aside(file_b, value_b, file_a, value_a, key)
+        return value_a, value_b
+    kept = type(value_a[key])(entry for entry in value_a[key] if entry in value_b[key])
+    return {**value_a, key: kept}, value_b
 
 
 def variable_groups_files() -> list[Path]:
@@ -46,7 +65,9 @@ class VariableGroupsFileAgreementTests(unittest.TestCase):
         for (file_a, groups_a), (file_b, groups_b) in self.pairs(load):
             for group_id in sorted(groups_a.keys() & groups_b.keys()):
                 with self.subTest(files=(file_a, file_b), group_id=group_id):
-                    self.assertEqual(groups_a[group_id], groups_b[group_id])
+                    self.assertEqual(*set_aside(
+                        file_a, groups_a[group_id], file_b, groups_b[group_id], "variables"
+                    ))
 
     def test_shared_groups_have_the_same_parent(self):
         def load(path):
@@ -55,7 +76,9 @@ class VariableGroupsFileAgreementTests(unittest.TestCase):
         for (file_a, nodes_a), (file_b, nodes_b) in self.pairs(load):
             for group_id in sorted(nodes_a.keys() & nodes_b.keys()):
                 with self.subTest(files=(file_a, file_b), group_id=group_id):
-                    self.assertEqual(nodes_a[group_id], nodes_b[group_id])
+                    self.assertEqual(*set_aside(
+                        file_a, nodes_a[group_id], file_b, nodes_b[group_id], "item_ids"
+                    ))
 
     def test_shared_stages_run_in_the_same_order(self):
         # A copy may add a stage, but the stages it shares keep their order.

@@ -813,10 +813,10 @@ class ItemYearsLoadTests(unittest.TestCase):
     def test_fixture_has_each_items_years(self):
         scoping = load_scoping_dictionary(FIXTURE)
 
-        self.assertEqual(len(scoping.items), 60)
+        self.assertEqual(len(scoping.items), 66)
         self.assertEqual(
-            {item_id: scoping.items[item_id].years for item_id in (390, 670, 671, 2851)},
-            {390: "-", 670: "-2022", 671: "2023-", 2851: "2010-2015"},
+            {item_id: scoping.items[item_id].years for item_id in (390, 670, 671, 1290, 1291, 2851)},
+            {390: "-", 670: "-2022", 671: "2023-", 1290: "1997-2022", 1291: "2023-", 2851: "2010-2015"},
         )
 
     def test_item_years_must_parse_and_run_forwards(self):
@@ -857,6 +857,8 @@ class ItemYearsTests(unittest.TestCase):
     def test_the_surgery_items_change_in_2023(self):
         self.assertEqual((self.applies(670, "2022-06-01"), self.applies(671, "2022-06-01")), (True, False))
         self.assertEqual((self.applies(670, "20230601"), self.applies(671, "20230601")), (False, True))
+        self.assertEqual((self.applies(1290, "2022-06-01"), self.applies(1291, "2022-06-01")), (True, False))
+        self.assertEqual((self.applies(1290, "20230601"), self.applies(1291, "20230601")), (False, True))
 
     def test_lymphovascular_invasion_applies_from_2010(self):
         self.assertFalse(self.applies(1182, "2008"))

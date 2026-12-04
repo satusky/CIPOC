@@ -1,12 +1,12 @@
 == 100x24 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────────────────────────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰  14/14 scanned      groups  ▰▰▰▰▰▱▱  8/10                                  │
-│ vars   ▰▰▰▰▰▰▰▰▰▰▰▰▱▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2   1 branch active                                 │
+│ vars   ▰▰▰▰▰▰▰▰▰▰▰▰▱▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2   1 branch active                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                          PIPELINE         NOTES  STATUS       VALUE
   ────  ────────────────────────────────  ───────────────  ─────  ───────────  ─────────────────────
 ▸ Initial LLM Extraction                  initial                         3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment                    gate:treatment ✗              12/12  ⊗12
+▸ 1st Course Treatment                    gate:treatment ✗              11/11  ⊗11
 ▾ Metastases                              gate:mets ✓                    9/11  ▰▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone                   ▰▰▰                 3n  ✔ extracted  1                   █
   1113  Mets at DX-Brain                  ▰▰▰                 3n  ∅ not found  —                   ░
@@ -26,12 +26,12 @@
 == 80x24 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰  14/14 scanned      groups  ▰▰▰▱  8/10                       │
-│ vars   ▰▰▰▰▰▰▰▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2   1 branch active                   │
+│ vars   ▰▰▰▰▰▰▰▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2   1 branch active                   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                        PIPELINE         STATUS       VALUE
   ────  ──────────────────────────────  ───────────────  ───────────  ──────────
 ▸ Initial LLM Extraction                initial                  3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment                  gate:treatment ✗       12/12  ⊗12
+▸ 1st Course Treatment                  gate:treatment ✗       11/11  ⊗11
 ▾ Metastases                            gate:mets ✓             9/11  ▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone                 ▰▰▰              ✔ extracted  1        █
   1113  Mets at DX-Brain                ▰▰▰              ∅ not found  —        ░
@@ -51,12 +51,12 @@
 == 60x24 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰  14/14 scanned                           │
-│ vars   ▰▰▰▰▰▰▰▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2                 │
+│ vars   ▰▰▰▰▰▰▰▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2                 │
 ╰──────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                PI…  STATUS       VALUE
   ────  ──────────────────────  ───  ───────────  ──────────
 ▸ Initial LLM Extraction        init…        3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment          gate…      12/12  ⊗12
+▸ 1st Course Treatment          gate…      11/11  ⊗11
 ▾ Metastases                    gate…       9/11  ▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone         ▰▰▰  ✔ extracted  1        █
   1113  Mets at DX-Brain        ▰▰▰  ∅ not found  —        ░
@@ -76,12 +76,12 @@
 == 100x50 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────────────────────────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰  14/14 scanned      groups  ▰▰▰▰▰▱▱  8/10                                  │
-│ vars   ▰▰▰▰▰▰▰▰▰▰▰▰▱▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2   1 branch active                                 │
+│ vars   ▰▰▰▰▰▰▰▰▰▰▰▰▱▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2   1 branch active                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                          PIPELINE         NOTES  STATUS       VALUE
   ────  ────────────────────────────────  ───────────────  ─────  ───────────  ─────────────────────
 ▸ Initial LLM Extraction                  initial                         3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment                    gate:treatment ✗              12/12  ⊗12
+▸ 1st Course Treatment                    gate:treatment ✗              11/11  ⊗11
 ▾ Metastases                              gate:mets ✓                    9/11  ▰▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone                   ▰▰▰                 3n  ✔ extracted  1                   █
   1113  Mets at DX-Brain                  ▰▰▰                 3n  ∅ not found  —                   ░
@@ -94,14 +94,13 @@
   2852  CS Mets at Dx-Brain               ▱▱▱                 3n  ⊗ n/a        Not collected for…
   2853  CS Mets at Dx-Liver               ▱▱▱                 3n  ⊗ n/a        Not collected for…
   2854  CS Mets at Dx-Lung                ▱▱▱                 3n  ⊗ n/a        Not collected for…
-▾ Lymph Node Removal                      gate:nodes ✓                    4/4  ✔3 ✖1
-   672  RX Hosp--Scope Reg LN Sur         ▰▰▰                 2n  ✖ error      Invalid code retu… !▒
-   674  RX Hosp--Surg Oth Reg/Dis         ▰▰▰                 2n  ✔ extracted  1                   ▓
+▾ Lymph Node Removal                      gate:nodes ✓                    3/3  ✔2 ✖1
+   674  RX Hosp--Surg Oth Reg/Dis         ▰▰▰                 2n  ✖ error      Invalid code retu… !▒
    676  RX Hosp--Reg LN Removed           ▰▰▰                 2n  ✔ extracted  1                   ▓
    682  Date Regional Lymph Node Dissec…  ▰▰▰                 2n  ✔ extracted  1                   ▓
 ▾ Site Specific Codes                                                     4/7  ▰▰▰▰▱▱▱
-   670  RX Hosp--Surg Prim Site 03-2022   ◈▱▱ retrieve        7n  · coding     —
-   671  RX Hosp--Surg Prim Site 2023      ▱▱▱                 7n  · pending    —
+  1290  RX Summ--Surg Prim Site 03-2022   ◈▱▱ retrieve        7n  · coding     —
+  1291  RX Summ--Surg Prim Site 2023      ▱▱▱                 7n  · pending    —
   3843  Grade Clinical                    ▰▰▰                 7n  ✖ error      Invalid grade cod… !▒
   3844  Grade Pathological                ▰◈▱ extract         7n  · coding     —
    440  Grade                             ▱▱▱                 7n  ⊗ n/a        Not collected for…
@@ -126,12 +125,12 @@
 == 80x50 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰  14/14 scanned      groups  ▰▰▰▱  8/10                       │
-│ vars   ▰▰▰▰▰▰▰▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2   1 branch active                   │
+│ vars   ▰▰▰▰▰▰▰▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2   1 branch active                   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                        PIPELINE         STATUS       VALUE
   ────  ──────────────────────────────  ───────────────  ───────────  ──────────
 ▸ Initial LLM Extraction                initial                  3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment                  gate:treatment ✗       12/12  ⊗12
+▸ 1st Course Treatment                  gate:treatment ✗       11/11  ⊗11
 ▾ Metastases                            gate:mets ✓             9/11  ▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone                 ▰▰▰              ✔ extracted  1        █
   1113  Mets at DX-Brain                ▰▰▰              ∅ not found  —        ░
@@ -144,14 +143,13 @@
   2852  CS Mets at Dx-Brain             ▱▱▱              ⊗ n/a        Not co…
   2853  CS Mets at Dx-Liver             ▱▱▱              ⊗ n/a        Not co…
   2854  CS Mets at Dx-Lung              ▱▱▱              ⊗ n/a        Not co…
-▾ Lymph Node Removal                    gate:nodes ✓             4/4  ✔3 ✖1
-   672  RX Hosp--Scope Reg LN Sur       ▰▰▰              ✖ error      Invali… !▒
-   674  RX Hosp--Surg Oth Reg/Dis       ▰▰▰              ✔ extracted  1        ▓
+▾ Lymph Node Removal                    gate:nodes ✓             3/3  ✔2 ✖1
+   674  RX Hosp--Surg Oth Reg/Dis       ▰▰▰              ✖ error      Invali… !▒
    676  RX Hosp--Reg LN Removed         ▰▰▰              ✔ extracted  1        ▓
    682  Date Regional Lymph Node Diss…  ▰▰▰              ✔ extracted  1        ▓
 ▾ Site Specific Codes                                            4/7  ▰▰▰▰▱▱▱
-   670  RX Hosp--Surg Prim Site 03-20…  ◈▱▱ retrieve     · coding     —
-   671  RX Hosp--Surg Prim Site 2023    ▱▱▱              · pending    —
+  1290  RX Summ--Surg Prim Site 03-20…  ◈▱▱ retrieve     · coding     —
+  1291  RX Summ--Surg Prim Site 2023    ▱▱▱              · pending    —
   3843  Grade Clinical                  ▰▰▰              ✖ error      Invali… !▒
   3844  Grade Pathological              ▰◈▱ extract      · coding     —
    440  Grade                           ▱▱▱              ⊗ n/a        Not co…
@@ -176,12 +174,12 @@
 == 60x50 ==
 ╭─ CIPOC · Orchestrator ─────────────────────────── 01:12 ─╮
 │ notes  ▰▰▰▰▰▰▰▰  14/14 scanned                           │
-│ vars   ▰▰▰▰▰▰▰▱  47/52   ✔9 ▣1 ∅8 ⊗27 ✖2                 │
+│ vars   ▰▰▰▰▰▰▰▱  45/50   ✔8 ▣1 ∅8 ⊗26 ✖2                 │
 ╰──────────────────────────────────────────────────────────╯
   ITEM  VARIABLE                PI…  STATUS       VALUE
   ────  ──────────────────────  ───  ───────────  ──────────
 ▸ Initial LLM Extraction        init…        3/3  ✔1 ▣1 ∅1
-▸ 1st Course Treatment          gate…      12/12  ⊗12
+▸ 1st Course Treatment          gate…      11/11  ⊗11
 ▾ Metastases                    gate…       9/11  ▰▰▰▰▰▰▰▰▱▱
   1112  Mets at DX-Bone         ▰▰▰  ✔ extracted  1        █
   1113  Mets at DX-Brain        ▰▰▰  ∅ not found  —        ░
@@ -194,14 +192,13 @@
   2852  CS Mets at Dx-Brain     ▱▱▱  ⊗ n/a        Not co…
   2853  CS Mets at Dx-Liver     ▱▱▱  ⊗ n/a        Not co…
   2854  CS Mets at Dx-Lung      ▱▱▱  ⊗ n/a        Not co…
-▾ Lymph Node Removal            gate…        4/4  ✔3 ✖1
-   672  RX Hosp--Scope Reg LN…  ▰▰▰  ✖ error      Invali… !▒
-   674  RX Hosp--Surg Oth Reg…  ▰▰▰  ✔ extracted  1        ▓
+▾ Lymph Node Removal            gate…        3/3  ✔2 ✖1
+   674  RX Hosp--Surg Oth Reg…  ▰▰▰  ✖ error      Invali… !▒
    676  RX Hosp--Reg LN Remov…  ▰▰▰  ✔ extracted  1        ▓
    682  Date Regional Lymph N…  ▰▰▰  ✔ extracted  1        ▓
 ▾ Site Specific Codes                        4/7  ▰▰▰▰▱▱▱
-   670  RX Hosp--Surg Prim Si…  ◈▱▱  · coding     —
-   671  RX Hosp--Surg Prim Si…  ▱▱▱  · pending    —
+  1290  RX Summ--Surg Prim Si…  ◈▱▱  · coding     —
+  1291  RX Summ--Surg Prim Si…  ▱▱▱  · pending    —
   3843  Grade Clinical          ▰▰▰  ✖ error      Invali… !▒
   3844  Grade Pathological      ▰◈▱  · coding     —
    440  Grade                   ▱▱▱  ⊗ n/a        Not co…

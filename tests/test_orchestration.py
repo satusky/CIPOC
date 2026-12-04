@@ -555,16 +555,17 @@ class ItemYearsRunTests(unittest.TestCase):
             "Not collected for 2015 diagnoses: Grade Clinical (3843) applies from 2018; "
             "Grade (440) holds it for this year.",
         )
-        # Summary Stage 2018, Tumor Size Summary and Mets at DX start later too.
-        for item_id in (671, 764, 756, 1112, 682, 832):
+        # Summary Stage 2018, Tumor Size Summary, Mets at DX and the 2023 surgery
+        # item start later too.
+        for item_id in (764, 756, 1112, 682, 832, 1291):
             self.assertEqual(results[item_id].status, VariableStatus.NOT_APPLICABLE, item_id)
-        self.assertTrue({671, 764, 756, 1112, 682, 832, 3843, 3844}.isdisjoint(extracted))
+        self.assertTrue({764, 756, 1112, 682, 832, 1291, 3843, 3844}.isdisjoint(extracted))
         # Their older equivalents are extracted in their place.
-        for item_id in (670, 1182, 820, 830, 3280, 522, 690, 440, 759, 2800, 2850, 2854):
+        for item_id in (1290, 1182, 820, 830, 3280, 522, 1390, 440, 759, 2800, 2850, 2854):
             self.assertEqual(results[item_id].status, VariableStatus.EXTRACTED, item_id)
 
     def test_the_surgery_item_follows_the_diagnosis_year(self):
-        for date, closed, kept in (("20220601", 671, 670), ("20230601", 670, 671)):
+        for date, closed, kept in (("20220601", 1291, 1290), ("20230601", 1290, 1291)):
             with self.subTest(date=date):
                 results, extracted = self.run_case({390: Outcome(value=date)})
                 self.assertEqual(results[closed].status, VariableStatus.NOT_APPLICABLE)
@@ -576,9 +577,9 @@ class ItemYearsRunTests(unittest.TestCase):
         results, extracted = self.run_case({390: Outcome(value=None)})
 
         self.assertEqual(results[390].status, VariableStatus.NOT_FOUND)
-        self.assertTrue({670, 671, 3843, 3844} <= extracted)
+        self.assertTrue({1290, 1291, 3843, 3844} <= extracted)
         self.assertEqual(
-            {results[item_id].status for item_id in (670, 671, 3843, 3844)}, {VariableStatus.EXTRACTED}
+            {results[item_id].status for item_id in (1290, 1291, 3843, 3844)}, {VariableStatus.EXTRACTED}
         )
 
     def test_a_structured_value_outside_its_years_is_kept(self):
@@ -613,7 +614,7 @@ class OlderEquivalentConfigTests(unittest.TestCase):
     """The older equivalents sit in the groups of the items they stand in for."""
 
     MAPPING = {
-        "site_specific_codes": {440: [3843, 3844]},
+        "site_specific_codes": {1290: [1291], 440: [3843, 3844]},
         "other": {759: [764], 2800: [756]},
         "metastases": {
             2850: [1112, 1113, 1114, 1115, 1116, 1117],
@@ -927,7 +928,7 @@ class SsfEquivalentResultsTests(unittest.TestCase):
         planned = with_ssf_equivalents(self.groups, equivalents, self.scoping)
 
         grade = {group.group_id: group for group in planned}["site_specific_codes"]
-        self.assertEqual([variable.item_id for variable in grade.variables], [670, 671, 3843, 3844, 440, 2861])
+        self.assertEqual([variable.item_id for variable in grade.variables], [1290, 1291, 3843, 3844, 440, 2861])
         self.assertEqual(grade.variables[-1], ssf_variable(self.scoping.schemas["cs/breast"].ssf[3843]))
         others = [group for group in planned if group.group_id != "site_specific_codes"]
         self.assertEqual(others, [group for group in self.groups if group.group_id != "site_specific_codes"])
@@ -942,7 +943,7 @@ class SsfEquivalentResultsTests(unittest.TestCase):
         planned = with_ssf_equivalents([*self.groups, requested], equivalents, self.scoping)
         self.assertEqual(
             [variable.item_id for variable in planned[[g.group_id for g in planned].index("site_specific_codes")].variables],
-            [670, 671, 3843, 3844, 440],
+            [1290, 1291, 3843, 3844, 440],
         )
 
     def test_a_reportability_stop_closes_a_pending_ssf(self):

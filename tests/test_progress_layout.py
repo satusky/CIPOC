@@ -46,7 +46,7 @@ def dashboard_snapshot():
     update(410, stage=Stage.DONE, status="not_found", confidence="low")
 
     terminal(
-        (690, 700, 710, 720, 740),
+        (1350, 1390, 1400, 1410),
         "not_applicable",
         detail="Corpus gate not met: treatment.",
     )
@@ -70,9 +70,9 @@ def dashboard_snapshot():
         flag="?",
     )
 
-    terminal((674, 676, 682), "extracted", value="1", confidence="high")
+    terminal((676, 682), "extracted", value="1", confidence="high")
     update(
-        672,
+        674,
         stage=Stage.DONE,
         status="error",
         detail="Invalid code returned by extractor.",
@@ -80,8 +80,8 @@ def dashboard_snapshot():
         flag="!",
     )
 
-    update(670, stage=Stage.RETRIEVE)
-    update(671, stage=Stage.IDLE)
+    update(1290, stage=Stage.RETRIEVE)
+    update(1291, stage=Stage.IDLE)
     update(
         3843,
         stage=Stage.DONE,

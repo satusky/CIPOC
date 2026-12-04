@@ -367,7 +367,7 @@ class CollectorTests(unittest.TestCase):
             Script(
                 outcomes={
                     390: Outcome(repairs=1),
-                    670: Outcome(repairs=1),
+                    1290: Outcome(repairs=1),
                 }
             )
         )
@@ -400,7 +400,7 @@ class CollectorTests(unittest.TestCase):
             [
                 attempt["mode"]
                 for attempt in attempts[
-                    "group:site_specific_codes/variable:670"
+                    "group:site_specific_codes/variable:1290"
                 ]
             ],
             ["individual", "repair"],
