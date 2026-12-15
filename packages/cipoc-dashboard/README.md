@@ -114,6 +114,7 @@ so changing a filter or a metric definition needs no rebuild. Token counts are
 |---|---|
 | `dashboard.py` | Reads the folders, builds the bundle, serves the pages |
 | `make_dummy_data.py` | Synthetic test set and 14 sweeps with planted patterns |
+| `plot_f1.py` | One static figure of every variable's F1 across runs, a grid of small line charts, scored as the pages score it. Reads the same folders, or `--bundle web/data.js`. Needs matplotlib |
 | `web/data.js` | Exported bundle, for `file://`. One global, `window.CIPOC_EVAL` |
 | `web/core.js`, `web/core.css` | Scoring, filters, charts, drawers. Shared by every page |
 | `web/index.html` | Run list (each run links to its own page) and metric definitions |
