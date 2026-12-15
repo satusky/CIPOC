@@ -613,6 +613,109 @@ class StructuredOutputTests(unittest.TestCase):
         self.assertIs(agent._model.schema, NoteSummary)
         self.assertEqual(agent._model.kwargs, {"method": "json_schema"})
 
+    def test_prompt_mode_puts_schema_in_prompt_and_parses_text_through_real_client(self):
+        from pydantic import BaseModel, ValidationError
+        from cipoc.llm import OpenAIAgentModel
+        from cipoc.llm.openai import prompted_json_instruction
+
+        class Answer(BaseModel):
+            answer: str
+
+        replies = iter((
+            ('{"answer":"plain"}', "stop"),
+            ('```json\n{"answer":"fenced"}\n```', "stop"),
+            ([{"type": "reasoning", "reasoning": "thinking"},
+              {"type": "text", "text": '{"answer":"blocks"}'}], "stop"),
+            ('Here is the JSON: {"answer":"prose"}', "stop"),
+            ('{"answer":"complete"}', "length"),
+            ('{"answer":1}', "stop"),
+        ))
+        requests = []
+
+        def respond(request):
+            requests.append(request)
+            content, finish_reason = next(replies)
+            return httpx.Response(200, json={
+                "id": "mock-completion", "object": "chat.completion", "created": 1,
+                "model": "test-model", "choices": [{
+                    "index": 0, "finish_reason": finish_reason,
+                    "message": {"role": "assistant", "content": content},
+                }],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+            })
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as transport:
+            agent = OpenAIAgentModel({
+                "model": "test-model", "api_key": "test",
+                "base_url": "https://mock-transport.invalid/v1",
+                "endpoint_compatibility": "databricks", "use_responses_api": False,
+                "structured_output_method": "prompt",
+                "reasoning": None, "max_retries": 0,
+            }, http_client=transport)
+            messages = [{"role": "user", "content": "synthetic prompt"}]
+            for expected in ("plain", "fenced", "blocks"):
+                self.assertEqual(agent.structured(Answer, messages), Answer(answer=expected))
+            with self.assertRaises(json.JSONDecodeError):
+                agent.structured(Answer, messages)
+            with self.assertRaisesRegex(ValueError, "Prompted structured output was truncated"):
+                agent.structured(Answer, messages)
+            with self.assertRaises(ValidationError):
+                agent.structured(Answer, messages)
+
+        self.assertEqual(messages, [{"role": "user", "content": "synthetic prompt"}])
+        self.assertEqual(len(requests), 6)
+        body = json.loads(requests[0].content)
+        for forced in ("response_format", "tools", "tool_choice"):
+            self.assertNotIn(forced, body)
+        self.assertEqual(body["messages"][0], {"role": "user", "content": "synthetic prompt"})
+        instruction = body["messages"][-1]
+        self.assertEqual(instruction["role"], "user")
+        self.assertEqual(instruction["content"], prompted_json_instruction(Answer.model_json_schema()))
+
+    def test_prompt_mode_async_and_dict_schema(self):
+        from langchain_core.messages import AIMessage, HumanMessage
+        from cipoc.llm import OpenAIAgentModel
+        from cipoc.llm.openai import prompted_json_instruction
+
+        schema = {"type": "object", "properties": {"answer": {"type": "string"}}}
+        agent = object.__new__(OpenAIAgentModel)
+        agent._structured_output_method = "prompt"
+        agent._endpoint_compatibility = "standard"
+        agent._semaphore = None
+        agent._tools = None
+        agent._model = Mock()
+        agent._model.ainvoke = AsyncMock(return_value=AIMessage(content='{"answer":"async"}'))
+
+        self.assertEqual(asyncio.run(agent.astructured(schema, ["synthetic"])), {"answer": "async"})
+        agent._model.with_structured_output.assert_not_called()
+        sent = agent._model.ainvoke.call_args.args[0]
+        self.assertEqual(sent[0], "synthetic")
+        self.assertIsInstance(sent[-1], HumanMessage)
+        self.assertEqual(sent[-1].content, prompted_json_instruction(schema))
+        with self.assertRaises(TypeError):
+            agent.structured(dict, ["synthetic"])
+
+    def test_prompted_json_instruction_names_keys_and_hides_top_level_wrapper(self):
+        from cipoc.llm.openai import prompted_json_instruction
+
+        properties = {"mentions": {"type": "array", "title": "Mentions", "items": {"type": "string"}}}
+        instruction = prompted_json_instruction({
+            "title": "CancerMentions", "type": "object", "description": "Neoplasm mentions.",
+            "properties": properties, "required": ["mentions"],
+        })
+        shown = json.dumps({"description": "Neoplasm mentions.", "properties": properties, "required": ["mentions"]})
+        self.assertIn(f"Schema:\n{shown}\n\n", instruction)
+        self.assertIn('{"properties": {"foo": ["bar", "baz"]}} is not', instruction)
+        self.assertTrue(instruction.endswith(
+            'Reply with only a JSON object whose top-level keys are ["mentions"]. '
+            "Do not add any other text, and do not use a code fence."
+        ))
+
+        array_schema = {"title": "Codes", "type": "array", "items": {"type": "string"}}
+        instruction = prompted_json_instruction(array_schema)
+        self.assertIn(f"Schema:\n{json.dumps(array_schema)}\n\n", instruction)
+        self.assertIn("Reply with only a JSON value that is an instance of the schema.", instruction)
+
 
 class OpenAIReasoningConfigTests(unittest.TestCase):
     def test_standard_compatibility_is_default_and_not_forwarded(self):
@@ -643,6 +746,19 @@ class OpenAIReasoningConfigTests(unittest.TestCase):
 
         self.assertEqual(config.endpoint_compatibility, "databricks")
         self.assertNotIn("endpoint_compatibility", agent._model_kwargs())
+
+    def test_prompt_structured_output_is_openai_only_and_not_forwarded(self):
+        from pydantic import ValidationError
+        from cipoc.llm import LLMConfig, OpenAIConfig, OpenAIAgentModel
+
+        settings = dict(model="claude-haiku-5-5", api_key="test", base_url="https://example.com/v1")
+        config = OpenAIConfig(**settings, structured_output_method="prompt", use_responses_api=False)
+        agent = OpenAIAgentModel(config)
+
+        self.assertEqual(agent._structured_output_method, "prompt")
+        self.assertNotIn("structured_output_method", agent._model_kwargs())
+        with self.assertRaises(ValidationError):
+            LLMConfig(**settings, structured_output_method="prompt")
 
     def test_standard_chat_completions_translates_reasoning_to_effort(self):
         from cipoc.llm import OpenAIConfig, OpenAIAgentModel

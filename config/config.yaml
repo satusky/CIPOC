@@ -23,6 +23,9 @@ llm:
   endpoint_compatibility: standard
   # use_responses_api: false
   # endpoint_compatibility: databricks
+  # "prompt" sends no response_format or tools: the JSON Schema goes in the
+  # prompt and JSON is parsed from the reply text. Use it for endpoints that
+  # reject both, e.g. newer Claude models behind Databricks' OpenAI-compatible API.
   structured_output_method: json_schema
 
   # Process-wide synchronous per-model cap, shared by live wrappers using the
@@ -40,7 +43,7 @@ llm:
     summary: auto           # "detailed", "auto", or null
 
   # Retry settings for the LLM-backed graph nodes (langgraph RetryPolicy; see
-  # cipoc.llm.llm_retry_policy). Only transient endpoint failures are retried --
+  # cipoc.llm.llm_retry_policy). Only transient endpoint failures are retried —
   # HTTP 429/408/409/5xx and connection errors. Backing off 1s, 2, 4, 8, 16, 32,
   # 60 over 8 attempts rides out roughly two minutes of throttling.
   retry:
