@@ -237,18 +237,19 @@ class BaseAgentModel(ABC):
         """Invoke the model with structured output under the concurrency guard.
 
         The per-model permit is held across the whole call, including any
-        ``ChatOpenAI`` retry/backoff inside ``.invoke`` -- a throttled request keeps
+        ``ChatOpenAI`` retry/backoff inside ``.invoke`` — a throttled request keeps
         occupying a slot until it resolves. Node call sites should route through
         this rather than ``self.model.with_structured_output(...).invoke(...)``,
         which bypasses the semaphore.
         """
         runnable = self._structured_runnable(schema)
+        messages = self._structured_messages(schema, messages)
         with self._queued_config(kwargs.pop("config", None)) as config, usage_evidence_scope(self._usage_evidence_owner):
             result = runnable.invoke(messages, config=config, **kwargs)
             return self._parse_structured_result(schema, result)
 
     async def astructured(self, schema, messages, **kwargs):
-        """Async sibling of :meth:`structured` -- currently an unguarded passthrough.
+        """Async sibling of :meth:`structured` — currently an unguarded passthrough.
 
         The concurrency guard is intentionally omitted: acquiring the
         ``threading.Semaphore`` across an ``await`` would block the event loop
@@ -257,6 +258,7 @@ class BaseAgentModel(ABC):
         limiter is implemented, only the sync path is bounded.
         """
         runnable = self._structured_runnable(schema)
+        messages = self._structured_messages(schema, messages)
         with usage_evidence_scope(None):
             result = await runnable.ainvoke(messages, **kwargs)
             return self._parse_structured_result(schema, result)
@@ -265,6 +267,9 @@ class BaseAgentModel(ABC):
         return self.model.with_structured_output(
             schema, method=self._structured_output_method
         )
+
+    def _structured_messages(self, schema, messages):
+        return messages
 
     def _parse_structured_result(self, schema, result):
         return result
